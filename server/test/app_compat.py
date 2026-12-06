@@ -55,6 +55,35 @@ def main():
         app_module = load_app(data_dir)
         client = app_module.app.test_client()
 
+        # 0) 발급 페이지 상태 확인 — 네트워크 없이 응답 코드별 판단 규칙만 본다.
+        class _Resp:
+            def __init__(self, code):
+                self.status_code = code
+
+        original_get = app_module.requests.get
+        original_enabled = app_module.TOKEN_ISSUE_ENABLED
+        try:
+            app_module.TOKEN_ISSUE_ENABLED = False
+            status_body = client.get("/api/hosted-status").get_json()
+            check(
+                "/api/hosted-status 기본 응답 모양",
+                isinstance(status_body.get("subscribe_open"), bool) and bool(status_body.get("url")),
+                str(status_body)[:200],
+            )
+            for code, want in ((200, True), (204, True), (302, True), (404, False), (503, False)):
+                app_module.requests.get = lambda *a, **k: _Resp(code)
+                app_module._issue_probe.update(at=0.0, open=not want)
+                got = client.get("/api/hosted-status").get_json()
+                check(
+                    f"/api/hosted-status {code} → subscribe_open={want}",
+                    got.get("subscribe_open") is want,
+                    str(got)[:200],
+                )
+        finally:
+            app_module.requests.get = original_get
+            app_module.TOKEN_ISSUE_ENABLED = original_enabled
+            app_module._issue_probe.update(at=0.0, open=False)
+
         # 1) 미니앱이 중계 서버에 연결(활성화)한다 — app.py 의 run_checks 가 실제 /health 와 인박스를 부른다.
         res = client.post("/api/activate", json={"relay_url": base, "mode": "byos"})
         body = res.get_json()

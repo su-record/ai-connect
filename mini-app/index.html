@@ -198,6 +198,14 @@ textarea:focus,input:focus{outline:2px solid var(--signal);outline-offset:1px}
 .assist b{font-size:12.5px}
 .assist p{font-size:11.5px;line-height:1.6;color:var(--dim);margin:4px 0 9px}
 .assist .pickle-call{margin-bottom:0}
+.pickle-call.issue-btn{width:100%;font:inherit;text-align:left;cursor:pointer}
+.pickle-call.issue-btn[disabled]{border-style:dashed;border-color:var(--line);
+  background:var(--panel-2);cursor:default;opacity:.8}
+.pickle-call.issue-btn[disabled] .dot{background:var(--dim)}
+.pickle-call.issue-btn[disabled] .arrow{color:var(--dim)}
+.issue-note{font-size:11px;line-height:1.6;color:var(--ink-2);margin:9px 0 0;
+  border-top:1px dashed var(--line);padding-top:9px}
+.issue-note a{color:var(--signal);text-decoration:underline;text-underline-offset:2px}
 .gate-foot{font-size:9.5px;color:var(--dim);letter-spacing:.04em;text-align:center;margin:14px 0 0;line-height:1.6}
 
 /* ── tabs / shell ────────────────────────────────────────── */
@@ -462,6 +470,32 @@ pre{font-family:var(--mono);font-size:10.5px;line-height:1.65;color:var(--ink-2)
       </a>
     </div>
 
+    <div class="assist" id="hostedAssist" hidden>
+      <b>아직 토큰이 없나요?</b>
+      <p>월 구독 토큰은 발급 페이지에서 결제와 함께 받습니다. 받은 토큰을 위 칸에 넣으면 바로 시작합니다.</p>
+      <a class="pickle-call" id="issueLink" href="https://vica.torylabs.dev/subscribe"
+         target="_blank" rel="noopener noreferrer" hidden>
+        <span class="dot"></span>
+        <span class="pc-text">
+          <b>토큰 발급받기</b>
+          <em id="issueMeta">월 구독 결제 · vica.torylabs.dev</em>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+      <button type="button" class="pickle-call issue-btn" id="btnIssueToken" disabled>
+        <span class="dot"></span>
+        <span class="pc-text">
+          <b>토큰 발급받기 (준비 중)</b>
+          <em>열리면 자동으로 켜져요</em>
+        </span>
+        <span class="arrow">—</span>
+      </button>
+      <p class="issue-note" id="issueNote">
+        토큰 발급 페이지를 준비하고 있습니다. 열리면 이 버튼이 자동으로 켜지고, 받은 토큰을 위 칸에 넣으면 바로 시작합니다.
+        그전에 필요하면 <a href="prompt:피클 커넥트 월 구독 토큰은 지금 발급받을 수 있어?">피클에게 물어보기</a>
+      </p>
+    </div>
+
     <div class="banner" id="demoOffer" hidden>
       <div class="banner-t">
         <b id="demoTitle">연결하지 못했습니다</b>
@@ -724,6 +758,9 @@ export default {
 
   var boot = window.initialData || {};
   var HOSTED_RELAY = boot.hosted_relay || 'https://vica.torylabs.dev';
+  // 토큰 발급(월 구독) 페이지. 기본은 비활성이고, 백엔드가 페이지가 열렸다고 답하면 켠다.
+  var TOKEN_ISSUE_URL = String(boot.token_issue_url || 'https://vica.torylabs.dev/subscribe').trim();
+  var TOKEN_ISSUE_ENABLED = boot.token_issue_enabled === true;
 
   function hostOf(url) {
     return String(url || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
@@ -856,6 +893,7 @@ export default {
     });
     $('#fieldUrl').hidden = !byos;
     $('#byosAssist').hidden = !byos;
+    $('#hostedAssist').hidden = byos;
     $('#btnActivate').textContent = byos ? '개인 서버로 연결하기' : '토큰으로 연결하기';
     $('#tokenLabel').textContent = byos ? '인증 토큰' : '인증 토큰';
     $('#tokenOpt').hidden = !byos;
@@ -863,6 +901,47 @@ export default {
       ? '서버에 토큰을 걸었을 때만 넣으세요. 없으면 비워 두고 시작합니다.'
       : '월 구독 후 ' + hostOf(HOSTED_RELAY) + ' 에서 발급받은 토큰';
     $('#gToken').placeholder = byos ? '없으면 비워 두세요' : '발급받은 토큰';
+  }
+
+  // 토큰 발급 버튼: 발급 페이지가 열렸는지 확인해 자동으로 켜고, 아니면 비활성으로 둔다.
+  var issueOpen = false;
+
+  function applyIssueOpen(open, url) {
+    var link = $('#issueLink');
+    var btn = $('#btnIssueToken');
+    var note = $('#issueNote');
+    var candidate = String(url || '').trim();
+    if (/^https?:\/\//i.test(candidate)) { TOKEN_ISSUE_URL = candidate; }
+    var ready = !!open && /^https?:\/\//i.test(TOKEN_ISSUE_URL);
+    issueOpen = ready;
+    if (ready) {
+      link.href = TOKEN_ISSUE_URL;
+      $('#issueMeta').textContent = '월 구독 결제 · ' + hostOf(TOKEN_ISSUE_URL);
+      link.hidden = false;
+      btn.hidden = true;
+      note.hidden = true;
+      return;
+    }
+    link.hidden = true;
+    btn.hidden = false;
+    btn.disabled = true;
+    note.hidden = false;
+  }
+
+  function checkIssueStatus() {
+    if (TOKEN_ISSUE_ENABLED) { applyIssueOpen(true, TOKEN_ISSUE_URL); return; }
+    fetch('api/hosted-status', { headers: { 'Accept': 'application/json' } })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (!data || typeof data !== 'object') { return; }
+        applyIssueOpen(data.subscribe_open === true, data.url || TOKEN_ISSUE_URL);
+      })
+      .catch(function () { /* 확인이 안 되면 비활성 상태를 유지한다 */ });
+  }
+
+  function setupIssueButton() {
+    applyIssueOpen(false, TOKEN_ISSUE_URL);
+    checkIssueStatus();
   }
 
   function gateError(message) {
@@ -1409,6 +1488,7 @@ export default {
   function bootPage() {
     $('#modeHostedHost').textContent = hostOf(HOSTED_RELAY);
     wireCopyButtons();
+    setupIssueButton();
 
     $$('.mode').forEach(function (m) {
       m.addEventListener('click', function () {
@@ -1472,6 +1552,7 @@ export default {
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') { return; }
+      if (!issueOpen) { checkIssueStatus(); }
       if (!state.activation || !state.activation.active || state.activation.demo) { return; }
       if (isComposing()) { return; }
       doSync({ silent: true });

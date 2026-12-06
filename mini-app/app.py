@@ -35,6 +35,22 @@ LIST_LIMIT = 80
 # 호스팅(내 서버 쓰기) 중계 서버의 고정 주소.
 HOSTED_RELAY = (os.environ.get("HOSTED_RELAY") or "https://vica.torylabs.dev").rstrip("/")
 
+# 월 구독 토큰 발급(구독 결제) 페이지 주소. 바꿀 때는 환경변수 TOKEN_ISSUE_URL 만 고치면 된다.
+TOKEN_ISSUE_URL = (
+    os.environ.get("TOKEN_ISSUE_URL") or HOSTED_RELAY + "/subscribe"
+).strip()
+# 발급 페이지를 실제로 열 때 켜는 스위치. 이 값이 켜져 있으면 상태 확인 없이 항상 열린 것으로 본다.
+TOKEN_ISSUE_ENABLED = str(os.environ.get("TOKEN_ISSUE_ENABLED") or "").lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+# 발급 페이지가 열렸는지 확인하는 타임아웃(초)과 같은 답을 재사용하는 시간(초).
+ISSUE_PROBE_TIMEOUT = float(os.environ.get("TOKEN_ISSUE_PROBE_TIMEOUT") or 2)
+ISSUE_PROBE_TTL = 30
+_issue_probe = {"at": 0.0, "open": False}
+
 # settings 테이블에서 연결/활성화에 쓰는 키. disconnect 가 지우는 범위이기도 하다.
 SETTING_KEYS = ("relay_url", "auth_token", "mode", "active")
 
@@ -516,6 +532,8 @@ def load():
     return jsonify(
         activation=activation,
         hosted_relay=HOSTED_RELAY,
+        token_issue_url=TOKEN_ISSUE_URL,
+        token_issue_enabled=TOKEN_ISSUE_ENABLED,
         settings={
             "relay_url": url,
             "has_token": has_token,
@@ -525,6 +543,42 @@ def load():
         messages=messages,
         last_sync=read_note(conn, "last_sync"),
         last_ping=read_note(conn, "last_ping"),
+    )
+
+
+def probe_issue_page():
+    """토큰 발급(구독) 페이지가 실제로 열렸는지 확인한다.
+
+    2xx·3xx 면 열린 것으로, 404·503(결제 미설정)·네트워크 오류는 닫힌 것으로 본다.
+    페이지가 자주 열리므로 짧은 시간 동안은 같은 답을 재사용한다.
+    """
+    if TOKEN_ISSUE_ENABLED:
+        return True
+    now = time.monotonic()
+    if _issue_probe["at"] and now - _issue_probe["at"] < ISSUE_PROBE_TTL:
+        return _issue_probe["open"]
+    opened = False
+    try:
+        response = requests.get(
+            TOKEN_ISSUE_URL,
+            headers={"Accept": "text/html,application/json;q=0.9,*/*;q=0.8", "User-Agent": UA},
+            timeout=ISSUE_PROBE_TIMEOUT,
+            allow_redirects=False,
+        )
+        opened = 200 <= response.status_code < 400
+    except requests.RequestException:
+        opened = False
+    _issue_probe.update(at=now, open=opened)
+    return opened
+
+
+@app.get("/api/hosted-status")
+def hosted_status():
+    """월 구독·토큰 발급 페이지가 지금 열려 있는지 알려 준다. 화면은 이 답으로 버튼을 켜고 끈다."""
+    return jsonify(
+        subscribe_open=probe_issue_page(),
+        url=TOKEN_ISSUE_URL,
+        checked_at=datetime.now().isoformat(timespec="seconds"),
     )
 
 
