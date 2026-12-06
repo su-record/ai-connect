@@ -6,8 +6,29 @@
 
 > **이 링크(`https://github.com/su-record/pickle-connect`)를 복사해서 피클 채팅방에 그대로 붙여넣으면 설치됩니다.**
 > 아래 「설치」 항목을 읽고 피클이 그대로 진행합니다.
+>
+> **클로드 코드·코덱스에 이 링크를 줬다면** 바로 아래 「코딩 에이전트에 연결」을 따릅니다. 「설치」(미니앱 만들기)는 피클 전용입니다.
 
 ---
+
+## 코딩 에이전트에 연결 — 클로드 코드·코덱스가 읽는 곳
+
+사용자가 클로드 코드나 코덱스에 이 링크를 줬다면, "여기서 피클을 부를 수 있게 연결해 달라"는 뜻입니다. 아래 「설치」(미니앱 만들기)는 피클 전용이니 하지 않습니다.
+
+1. **사용자에게 먼저 묻습니다.** 추측해서 고르지 않습니다.
+   > 피클 커넥트를 어떻게 연결할까요?
+   > ① 직접 만든 서버 — 직접 개설한 중계 서버 주소로 연결합니다.
+   > ② 토큰으로 연결 — 호스팅 서버(`https://vica.torylabs.dev`)에 받은 토큰을 씁니다.
+   - ①이면 서버 주소를 묻고, 서버에 토큰을 걸었는지 묻습니다(걸었으면 토큰도). 주소 끝의 `/`·`/mcp`·`/health` 는 떼고 씁니다. 아직 서버가 없다고 하면 「중계 서버 배포」로 만들지 먼저 묻습니다(사용자의 클라우드플레어 로그인이 필요합니다).
+   - ②이면 서버 주소는 `https://vica.torylabs.dev` 로 고정입니다. 토큰(비카 구독 키 `vica_…` 또는 따로 발급받은 토큰)을 묻습니다.
+2. **등록 전에 서버를 확인합니다.**
+   - `GET <서버>/health` → 200, `"ok":true`
+   - `GET <서버>/api/pickle/inbox` (토큰이 있으면 `Authorization: Bearer <토큰>`) → 200. 401 이면 토큰이 틀린 것이니 다시 묻습니다.
+3. **등록합니다.**
+   - 클로드 코드: `claude mcp add --transport http -s user pickle-connect <서버>/mcp --header "Authorization: Bearer <토큰>"` (토큰 없는 서버면 `--header` 를 뺍니다). 이미 있으면 `claude mcp remove pickle-connect -s user` 뒤 다시 등록합니다.
+   - 코덱스: 아래 [Codex CLI](#codex-cli) 항목대로 `~/.codex/config.toml` 에 추가합니다(고치기 전에 백업).
+4. **확인하고 알립니다.** `claude mcp get pickle-connect`(코덱스는 `codex mcp list`)로 연결됐는지 보고, 사용자에게 "새 대화를 열어야 피클 도구(`ask_pickle` 등)가 보입니다"라고 알립니다.
+5. **지킬 것.** 토큰 원문을 화면·출력·커밋에 찍지 않습니다. 시험 삼아 `ask_pickle` 을 부르지 않습니다(실제 피클로 메시지가 갑니다).
 
 ## 설치 — 피클(에이전트)이 읽는 곳
 
@@ -156,7 +177,7 @@ pickle-connect/
 | --- | --- | --- |
 | **Claude Code** | 원격 MCP 또는 플러그인 | `claude mcp add --transport http pickle-connect https://<worker>/mcp --header "Authorization: Bearer <token>"` |
 | **Claude 앱** (claude.ai) | 커스텀 커넥터 | Settings → Connectors → **Add custom connector** → `https://<worker>/mcp` (유료 플랜. 토큰은 `?token=<token>`) |
-| **Codex CLI** | `~/.codex/config.toml` | `[mcp_servers.pickle-connect]` 에 `url` 또는 `command = "node"` (아래 예시) |
+| **Codex CLI** | 원격 MCP 또는 로컬 stdio | [Codex CLI 등록 예시](#codex-cli) |
 | **ChatGPT 앱** | Custom GPT Actions | GPT 편집 → Actions → **Import from URL** → `https://<worker>/openapi.json` · 인증은 API Key/Bearer |
 | **Grok** | MCP 커스텀 커넥터 | grok.com/connectors → **New Connector** → **Custom** → `https://<worker>/mcp` (+ Bearer 토큰) |
 
@@ -179,19 +200,25 @@ export PICKLE_RELAY_TOKEN=<token>
 
 ### Codex CLI
 
-`~/.codex/config.toml`:
+비카 구독 키로 연결하려면 `~/.codex/config.toml`을 백업한 뒤 아래 항목을 추가합니다. `<비카 구독 키>`에는 본인의 키 전체를 넣습니다. 개인 중계 서버를 쓰면 `url`을 그 서버의 `/mcp` 주소로 바꿉니다.
 
 ```toml
-# ① 원격 HTTP MCP
 [mcp_servers.pickle-connect]
-url = "https://<worker>/mcp"
-bearer_token_env_var = "PICKLE_RELAY_TOKEN"
+url = "https://vica.torylabs.dev/mcp"
+http_headers = { Authorization = "Bearer <비카 구독 키>" }
+```
 
-# ② 또는 로컬 stdio
-# [mcp_servers.pickle-connect]
-# command = "node"
-# args = ["/절대경로/pickle-connect/mcp/index.js"]
-# env = { PICKLE_RELAY_URL = "https://<worker>", PICKLE_RELAY_TOKEN = "<token>" }
+Claude Code에 이미 등록했다면 `~/.claude.json`의 `mcpServers["pickle-connect"].headers.Authorization` 값을 그대로 사용합니다. 이 값에는 `Bearer `가 포함돼 있습니다. 실제 키는 개인 설정 파일에만 저장하세요.
+
+`codex mcp list`에서 `pickle-connect`가 `enabled`인지 확인합니다. 새 Codex 세션에서 `/mcp`를 열면 `ask_pickle`, `check_pickle_reply`, `list_pickle_messages`를 확인할 수 있습니다. `ask_pickle`은 피클에 실제 메시지를 보냅니다.
+
+환경변수로 키를 관리하려면 위 예시에서 `http_headers` 줄을 `bearer_token_env_var = "PICKLE_RELAY_TOKEN"`으로 교체하고, 해당 변수를 설정한 환경에서 Codex를 시작합니다. 로컬 stdio로 연결할 때는 다음 설정을 사용합니다.
+
+```toml
+[mcp_servers.pickle-connect]
+command = "node"
+args = ["/절대경로/pickle-connect/mcp/index.js"]
+env = { PICKLE_RELAY_URL = "https://<worker>", PICKLE_RELAY_TOKEN = "<token>" }
 ```
 
 ### ChatGPT 앱
