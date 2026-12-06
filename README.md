@@ -4,7 +4,7 @@
 
 데스크탑 앱·LLM 앱에서 보낸 요청을 중계 서버의 HTTP 인박스에 쌓아 두고, 피클이 그 인박스를 확인해 답장을 돌려줍니다. 피클은 바깥에서 들어오는 API를 열어 두지 않으므로, 둘 사이에 중계 서버 하나를 두고 폴링으로 주고받는 구조입니다.
 
-> **이 링크(`https://github.com/su-record/pickle-connect`)를 복사해서 피클 채팅방에 그대로 붙여넣으면 설치됩니다.**
+> **이 링크(`https://github.com/su-record/ai-connect`)를 복사해서 피클 채팅방에 그대로 붙여넣으면 설치됩니다.**
 > 아래 「설치」 항목을 읽고 피클이 그대로 진행합니다.
 >
 > **클로드 코드·코덱스에 이 링크를 줬다면** 바로 아래 「코딩 에이전트에 연결」을 따릅니다. 「설치」(미니앱 만들기)는 피클 전용입니다.
@@ -38,7 +38,7 @@
    - `mini-app/index.html` — 미니앱 화면(프론트엔드). 스타일·스크립트는 `mini-app/static/` 에 있다
    - `mini-app/app.py` — 미니앱 백엔드 시작점(Flask, `bridge.db`에 메시지·설정 저장). 코드는 `mini-app/pickle_connect/` 에 있다
    - `mini-app/` 폴더는 통째로 둡니다. 화면과 백엔드가 옆 폴더(`static/`, `pickle_connect/`)를 상대 경로로 불러옵니다.
-   - 내려받기 예: `git clone https://github.com/su-record/pickle-connect.git`
+   - 내려받기 예: `git clone https://github.com/su-record/ai-connect.git`
 2. **미니앱 생성** — `mini-app/` 폴더에서 `mini-app create` 로 미니앱 **AI 커넥트**를 만듭니다. `app.py`는 이 레포를 만든 사람이 쓴 코드이므로 **`--received`** 를 붙입니다(`--icon 📡` 권장).
    ```
    mini-app create <폴더>/mini-app/index.html --icon 📡 --received
@@ -53,7 +53,7 @@
 ### 설치 한 줄 예시 (사람이 직접 보낼 때)
 
 ```
-이 링크로 AI 커넥트 미니앱 만들어 줘 https://github.com/su-record/pickle-connect
+이 링크로 AI 커넥트 미니앱 만들어 줘 https://github.com/su-record/ai-connect
 ```
 
 링크만 붙여넣어도 되고, 위 한 줄을 같이 보내면 더 분명합니다.
@@ -98,7 +98,7 @@ cd server && docker compose up -d         # → http://localhost:8787
 역할별로 폴더가 나뉘어 있습니다. 필요한 폴더만 가져다 써도 됩니다.
 
 ```
-pickle-connect/
+ai-connect/
 ├── mini-app/            피클 미니앱 — index.html(화면) · app.py(Flask 백엔드 시작점, bridge.db)
 │   ├── static/          화면 스타일(style.css)과 스크립트(js/ 다섯 개)
 │   └── pickle_connect/  백엔드 코드 (설정·저장소·중계 호출·경로)
@@ -192,7 +192,7 @@ claude mcp add --transport http pickle-connect https://<worker>/mcp \
 export PICKLE_RELAY_URL=https://<worker>
 export PICKLE_RELAY_TOKEN=<token>
 # Claude Code 안에서
-/plugin marketplace add su-record/pickle-connect
+/plugin marketplace add su-record/ai-connect
 /plugin install pickle-connect@pickle-connect
 ```
 
@@ -217,7 +217,7 @@ Claude Code에 이미 등록했다면 `~/.claude.json`의 `mcpServers["pickle-co
 ```toml
 [mcp_servers.pickle-connect]
 command = "node"
-args = ["/절대경로/pickle-connect/mcp/index.js"]
+args = ["/절대경로/ai-connect/mcp/index.js"]
 env = { PICKLE_RELAY_URL = "https://<worker>", PICKLE_RELAY_TOKEN = "<token>" }
 ```
 

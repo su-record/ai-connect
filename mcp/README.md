@@ -46,7 +46,7 @@ claude mcp add --transport http pickle-connect https://<worker>/mcp \
 claude mcp add pickle-connect \
   --env PICKLE_RELAY_URL=https://<worker> \
   --env PICKLE_RELAY_TOKEN=<token> \
-  -- node /절대경로/pickle-connect/mcp/index.js
+  -- node /절대경로/ai-connect/mcp/index.js
 ```
 
 등록 확인: `claude mcp list` → `claude mcp get pickle-connect`
@@ -60,7 +60,7 @@ claude mcp add pickle-connect \
   "mcpServers": {
     "pickle-connect": {
       "command": "node",
-      "args": ["/절대경로/pickle-connect/mcp/index.js"],
+      "args": ["/절대경로/ai-connect/mcp/index.js"],
       "env": {
         "PICKLE_RELAY_URL": "https://<worker>",
         "PICKLE_RELAY_TOKEN": "<token>"
@@ -81,7 +81,7 @@ claude mcp add pickle-connect \
 ```toml
 [mcp_servers.pickle-connect]
 command = "node"
-args = ["/절대경로/pickle-connect/mcp/index.js"]
+args = ["/절대경로/ai-connect/mcp/index.js"]
 env = { PICKLE_RELAY_URL = "https://<worker>", PICKLE_RELAY_TOKEN = "<token>" }
 ```
 
@@ -91,7 +91,7 @@ codex mcp list
 
 ### 그 밖의 stdio 클라이언트 (Cursor·Windsurf 등)
 
-`command: node`, `args: ["/절대경로/pickle-connect/mcp/index.js"]`, 위 env 를 그대로 넣으면 됩니다.
+`command: node`, `args: ["/절대경로/ai-connect/mcp/index.js"]`, 위 env 를 그대로 넣으면 됩니다.
 
 ## 손으로 확인
 
