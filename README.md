@@ -14,8 +14,9 @@
 이 레포는 피클 미니앱 **피클 커넥트**의 소스입니다. 사용자가 이 링크를 보냈다면, 그 요청은 "이 미니앱을 내 피클에 설치해 달라"는 뜻입니다. 아래 순서로 진행하세요.
 
 1. **파일 받기** — 레포를 작업 폴더로 가져옵니다.
-   - `mini-app/index.html` — 미니앱 화면(프론트엔드)
-   - `mini-app/app.py` — 미니앱 백엔드(Flask, `bridge.db`에 메시지·설정 저장)
+   - `mini-app/index.html` — 미니앱 화면(프론트엔드). 스타일·스크립트는 `mini-app/static/` 에 있다
+   - `mini-app/app.py` — 미니앱 백엔드 시작점(Flask, `bridge.db`에 메시지·설정 저장). 코드는 `mini-app/pickle_connect/` 에 있다
+   - `mini-app/` 폴더는 통째로 둡니다. 화면과 백엔드가 옆 폴더(`static/`, `pickle_connect/`)를 상대 경로로 불러옵니다.
    - 내려받기 예: `git clone https://github.com/su-record/pickle-connect.git`
 2. **미니앱 생성** — `mini-app/` 폴더에서 `mini-app create` 로 미니앱 **피클 커넥트**를 만듭니다. `app.py`는 이 레포를 만든 사람이 쓴 코드이므로 **`--received`** 를 붙입니다(`--icon 🥒` 권장).
    ```
@@ -77,7 +78,9 @@ cd server && docker compose up -d         # → http://localhost:8787
 
 ```
 pickle-connect/
-├── mini-app/            피클 미니앱 — index.html(화면) · app.py(Flask 백엔드, bridge.db)
+├── mini-app/            피클 미니앱 — index.html(화면) · app.py(Flask 백엔드 시작점, bridge.db)
+│   ├── static/          화면 스타일(style.css)과 스크립트(js/ 다섯 개)
+│   └── pickle_connect/  백엔드 코드 (설정·저장소·중계 호출·경로)
 ├── worker/              Cloudflare Worker 중계 서버 완제품 (인박스 + /mcp + /openapi.json)
 │   ├── src/index.js     Worker 본체 (순수 ESM, 빌드 없음)
 │   ├── wrangler.jsonc   배포 설정 (Durable Object 바인딩 QUEUES)
@@ -310,8 +313,11 @@ const { data } = await queueRpc(env, queue, "ask", { text, title });
 
 | 파일 | 역할 |
 | --- | --- |
-| `mini-app/index.html` | 미니앱 화면 한 장. 활성화(STEP 1) → 메시지 브릿지 · 연결 · 프로토콜 탭 |
-| `mini-app/app.py` | Flask 백엔드. 인박스 호출, `bridge.db`(SQLite)에 메시지·설정·발송 대기 저장 |
+| `mini-app/index.html` | 미니앱 화면 뼈대. 활성화(STEP 1) → 메시지 브릿지 · 연결 · 프로토콜 탭 |
+| `mini-app/static/style.css` | 화면 스타일 |
+| `mini-app/static/js/` | 화면 스크립트. `base`(공통·백엔드 호출) → `gate`(STEP 1) → `active`(STEP 2) → `bridge`(메시지) → `main`(연결 끊기·탭·시작) 순서로 불러온다 |
+| `mini-app/app.py` | Flask 백엔드 시작점. `pickle_connect` 의 경로를 붙인다 |
+| `mini-app/pickle_connect/` | 백엔드 코드. `config` 설정 · `helpers` 도우미 · `store` `bridge.db`(SQLite) · `relay` 중계 서버 호출 · `web` 요청·DB 연결 · `connect` 연결 경로 · `messages` 메시지 경로 |
 | `worker/` | Cloudflare Worker 중계 서버 완제품. `npx wrangler deploy` 한 번으로 배포 |
 | `server/` | AWS·VPS·Docker용 일반 Node.js 중계 서버 완제품. `node src/index.js` 또는 `docker compose up -d` |
 | `mcp/` | 로컬 stdio MCP 서버 (`ask_pickle`, `check_pickle_reply`, `list_pickle_messages`) |

@@ -54,6 +54,9 @@ def http_json(url, method="GET", payload=None):
 def load_app(data_dir):
     os.environ["DATA_DIR"] = data_dir
     os.environ.pop("STATE_FILE", None)
+    # 앱 코드는 mini-app/pickle_connect 패키지에 있다. 설정(DATA_DIR)을 새로 읽도록 앞서 불러온 것을 지운다.
+    for name in [n for n in sys.modules if n == "pickle_connect" or n.startswith("pickle_connect.")]:
+        del sys.modules[name]
     spec = importlib.util.spec_from_file_location("pickle_connect_app", REPO_ROOT / "mini-app" / "app.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

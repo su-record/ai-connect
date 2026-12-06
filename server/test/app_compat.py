@@ -33,6 +33,9 @@ def http_json(url, method="GET", payload=None):
 def load_app(data_dir):
     os.environ["DATA_DIR"] = data_dir
     os.environ.pop("STATE_FILE", None)
+    # 앱 코드는 mini-app/pickle_connect 패키지에 있다. 설정(DATA_DIR)을 새로 읽도록 앞서 불러온 것을 지운다.
+    for name in [n for n in sys.modules if n == "pickle_connect" or n.startswith("pickle_connect.")]:
+        del sys.modules[name]
     spec = importlib.util.spec_from_file_location("pickle_connect_app", REPO_ROOT / "mini-app" / "app.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -54,16 +57,18 @@ def main():
     with tempfile.TemporaryDirectory() as data_dir:
         app_module = load_app(data_dir)
         client = app_module.app.test_client()
+        # 토큰 발급 페이지 확인 코드는 pickle_connect.relay 에 있다. 바꿔치기는 그 모듈에 한다.
+        relay = sys.modules["pickle_connect.relay"]
 
         # 0) 발급 페이지 상태 확인 — 네트워크 없이 응답 코드별 판단 규칙만 본다.
         class _Resp:
             def __init__(self, code):
                 self.status_code = code
 
-        original_get = app_module.requests.get
-        original_enabled = app_module.TOKEN_ISSUE_ENABLED
+        original_get = relay.requests.get
+        original_enabled = relay.TOKEN_ISSUE_ENABLED
         try:
-            app_module.TOKEN_ISSUE_ENABLED = False
+            relay.TOKEN_ISSUE_ENABLED = False
             status_body = client.get("/api/hosted-status").get_json()
             check(
                 "/api/hosted-status 기본 응답 모양",
@@ -71,8 +76,8 @@ def main():
                 str(status_body)[:200],
             )
             for code, want in ((200, True), (204, True), (302, True), (404, False), (503, False)):
-                app_module.requests.get = lambda *a, **k: _Resp(code)
-                app_module._issue_probe.update(at=0.0, open=not want)
+                relay.requests.get = lambda *a, **k: _Resp(code)
+                relay._issue_probe.update(at=0.0, open=not want)
                 got = client.get("/api/hosted-status").get_json()
                 check(
                     f"/api/hosted-status {code} → subscribe_open={want}",
@@ -80,9 +85,9 @@ def main():
                     str(got)[:200],
                 )
         finally:
-            app_module.requests.get = original_get
-            app_module.TOKEN_ISSUE_ENABLED = original_enabled
-            app_module._issue_probe.update(at=0.0, open=False)
+            relay.requests.get = original_get
+            relay.TOKEN_ISSUE_ENABLED = original_enabled
+            relay._issue_probe.update(at=0.0, open=False)
 
         # 1) 미니앱이 중계 서버에 연결(활성화)한다 — app.py 의 run_checks 가 실제 /health 와 인박스를 부른다.
         res = client.post("/api/activate", json={"relay_url": base, "mode": "byos"})
