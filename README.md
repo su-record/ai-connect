@@ -13,17 +13,17 @@
 
 이 레포는 피클 미니앱 **피클 커넥트**의 소스입니다. 사용자가 이 링크를 보냈다면, 그 요청은 "이 미니앱을 내 피클에 설치해 달라"는 뜻입니다. 아래 순서로 진행하세요.
 
-1. **파일 받기** — 이 레포 루트의 두 파일을 작업 폴더로 가져옵니다.
-   - `index.html` — 미니앱 화면(프론트엔드)
-   - `app.py` — 미니앱 백엔드(Flask, `bridge.db`에 메시지·설정 저장)
+1. **파일 받기** — 레포를 작업 폴더로 가져옵니다.
+   - `mini-app/index.html` — 미니앱 화면(프론트엔드)
+   - `mini-app/app.py` — 미니앱 백엔드(Flask, `bridge.db`에 메시지·설정 저장)
    - 내려받기 예: `git clone https://github.com/su-record/pickle-connect.git`
-2. **미니앱 생성** — 두 파일이 든 폴더에서 `mini-app create` 로 미니앱 **피클 커넥트**를 만듭니다. `app.py`는 이 레포를 만든 사람이 쓴 코드이므로 **`--received`** 를 붙입니다(`--icon 🥒` 권장).
+2. **미니앱 생성** — `mini-app/` 폴더에서 `mini-app create` 로 미니앱 **피클 커넥트**를 만듭니다. `app.py`는 이 레포를 만든 사람이 쓴 코드이므로 **`--received`** 를 붙입니다(`--icon 🥒` 권장).
    ```
-   mini-app create <폴더>/index.html --icon 🥒 --received
+   mini-app create <폴더>/mini-app/index.html --icon 🥒 --received
    ```
    `--received` 로 만든 미니앱은 사용자가 앱에서 **신뢰 확인을 한 번** 하기 전까지 꺼져 있고, 사용자의 파일·계정에 접근하지 않습니다. 생성 결과의 `display.url`(`pickle://mini-app?...`)을 채팅에 한 줄로 보내고, **"처음 설치한 다른 사람 코드라 앱에서 신뢰 확인 1회가 필요하다"** 고 함께 안내하세요.
 3. **연결 설정** — 사용자가 미니앱을 열면 첫 화면(STEP 1 · ACTIVATE)에서 연결 방식을 고릅니다.
-   - **개인 서버 · 구축하고 연결하기**(기본): 자기 중계 서버의 URL(+서버에 토큰을 걸었다면 토큰)을 넣습니다. 서버가 아직 없으면 화면의 「피클에게 Cloudflare 서버 구축 맡기기」 흐름으로 사용자 Cloudflare 계정에 Worker를 배포하고 URL을 채워 줍니다.
+   - **개인 서버 · 구축하고 연결하기**(기본): 자기 중계 서버의 URL(+서버에 토큰을 걸었다면 토큰)을 넣습니다. 서버가 아직 없으면 사용자에게 **"피클에게 Cloudflare 서버 구축 맡기기"** 를 권하고, `worker/` 폴더로 `npx wrangler deploy` 까지 대신 해 줄 수 있습니다(아래 「중계 서버 배포」).
    - **월 구독 · 토큰으로 연결하기**: 호스팅 중계 서버(`https://vica.torylabs.dev`) 주소에 발급받은 인증 토큰만 넣습니다.
    - 「연결 확인」(`GET /health`, `GET /api/pickle/inbox`)이 통과해야 활성화됩니다.
 4. **운영** — 활성화 뒤 사용자가 "새 요청 확인해 줘"라고 하면, 미니앱 백엔드의 `api/load`·`api/sync`로 인박스를 확인하고 `api/reply`로 답장을 씁니다. 토큰 원문은 화면·응답에 노출하지 않습니다.
@@ -36,14 +36,58 @@
 
 링크만 붙여넣어도 되고, 위 한 줄을 같이 보내면 더 분명합니다.
 
+### 중계 서버 배포 — 사용자가 맡길 때
+
+`worker/` 는 Cloudflare Worker **완제품**입니다. 빌드 없이 두 줄이면 끝입니다.
+
+```bash
+cd worker
+npx wrangler login      # 사용자 Cloudflare 계정으로 로그인(브라우저)
+npx wrangler deploy     # → https://pickle-connect-relay.<account>.workers.dev
+```
+
+- 무료 플랜에서 동작합니다(Durable Object 1개, KV·D1 없음).
+- 공개 주소에 올릴 때는 `npx wrangler secret put RELAY_TOKEN` 으로 토큰을 걸고, 같은 값을 미니앱 인증 토큰 칸에 넣습니다.
+- 배포가 끝나면 나온 주소를 미니앱 **개인 서버** 칸에 넣고 「연결 확인」까지 눌러 주세요.
+
+---
+
+## 폴더 구조
+
+역할별로 폴더가 나뉘어 있습니다. 필요한 폴더만 가져다 써도 됩니다.
+
+```
+pickle-connect/
+├── mini-app/            피클 미니앱 — index.html(화면) · app.py(Flask 백엔드, bridge.db)
+├── worker/              Cloudflare Worker 중계 서버 완제품 (인박스 + /mcp + /openapi.json)
+│   ├── src/index.js     Worker 본체 (순수 ESM, 빌드 없음)
+│   ├── wrangler.jsonc   배포 설정 (Durable Object 바인딩 QUEUES)
+│   └── test/            단위 테스트 · app.py 호환성 테스트
+├── mcp/                 로컬 stdio MCP 서버 (Claude Code·Claude Desktop·Codex CLI)
+├── .claude-plugin/      Claude Code 플러그인 매니페스트 · 마켓플레이스
+├── .mcp.json            Claude Code 플러그인용 MCP 설정
+└── openapi/openapi.json ChatGPT Custom GPT 액션에 붙여 넣는 OpenAPI 3.1 스펙
+```
+
+| 폴더 | 누가 쓰나 | 언제 필요 |
+| --- | --- | --- |
+| `mini-app/` | 피클(미니앱) | 항상 (이게 본체) |
+| `worker/` | 피클 + 외부 AI | 중계 서버가 없을 때 · 외부 AI 를 붙일 때 |
+| `mcp/` | 로컬 AI CLI | Claude Code·Claude Desktop·Codex CLI 에 stdio 로 붙일 때 |
+| `.claude-plugin/` | Claude Code | `/plugin` 명령으로 설치할 때 |
+| `openapi/` | ChatGPT (·Grok 액션) | 액션에 스펙을 직접 붙여 넣을 때 |
+
 ---
 
 ## 무엇을 하는 앱인가
 
 ```
-외부 앱 (데스크탑·LLM)  ──▶  중계 서버 (HTTP 인박스)  ──▶  피클 (미니앱)
-        ▲                        │                          │
-        └──── 응답 발송 ◀──── /api/pickle/reply ◀──── 답장 작성
+외부 AI (Claude Code·ChatGPT·Grok·Codex…)      피클 (미니앱)
+        │  POST /api/ask  ─┐                      │
+        │                  ▼                      │
+        │           중계 서버 (Worker)  ◀── GET /api/pickle/inbox ──┘
+        │                  │                      │
+        └─ GET /api/status ◀┘         POST /api/pickle/reply ◀── 답장 작성
 ```
 
 - 피클은 **백엔드가 불릴 때만** 깨어나므로 대화는 비동기이고, 응답은 보통 몇 분 늦습니다.
@@ -55,7 +99,7 @@
 
 ### 1) 개인 서버 구축하고 연결하기 (무료 · 기본)
 
-1. Cloudflare Worker 등에 아래 **인박스 규격**을 구현한 중계 서버를 띄웁니다. 피클에게 "내 Cloudflare 계정으로 피클 커넥트용 중계 서버 만들어서 URL 연결해 줘"라고 하면 배포와 연결까지 맡깁니다.
+1. `worker/` 를 내 Cloudflare 계정에 배포합니다(위 「중계 서버 배포」). 피클에게 "내 Cloudflare 계정으로 피클 커넥트용 중계 서버 만들어서 URL 연결해 줘"라고 하면 배포와 연결까지 맡깁니다.
 2. 미니앱 STEP 1에서 **개인 서버**를 고르고 서버 URL을 넣습니다(예: `https://my-relay.<account>.workers.dev`).
 3. 서버에 `Authorization: Bearer` 검사를 걸었다면 같은 토큰을 인증 토큰 칸에 넣습니다. 안 걸었으면 비워 둡니다(열린 서버).
 4. 「개인 서버로 연결하기」 → `/health`·인박스 확인이 통과하면 활성화됩니다.
@@ -65,6 +109,83 @@
 1. 호스팅 중계 서버(`https://vica.torylabs.dev`)의 인증 토큰을 발급받습니다.
 2. 미니앱 STEP 1에서 **월 구독**을 고르고 토큰만 넣습니다(서버 주소는 고정).
 3. 「토큰으로 연결하기」 → 확인이 통과하면 활성화됩니다.
+
+---
+
+## 외부 AI 앱에 붙이기
+
+중계 서버(`worker/`)가 앞문(피클)과 함께 **뒷문 두 개**를 열어 둡니다.
+
+| 문 | 주소 | 붙는 앱 |
+| --- | --- | --- |
+| MCP (Streamable HTTP) | `POST https://<worker>/mcp` | Claude Code, Claude 앱, Codex CLI, **Grok 커넥터**(grok.com/connectors), ChatGPT(커넥터) |
+| OpenAPI 3.1 | `GET https://<worker>/openapi.json` | ChatGPT Custom GPT Actions (Grok·xAI 액션에도 같은 스펙) |
+| 로컬 stdio MCP | `node mcp/index.js` | Claude Code, Claude Desktop, Codex CLI, Cursor |
+
+세 도구는 어디서 붙든 같습니다: `ask_pickle`, `check_pickle_reply`, `list_pickle_messages`.
+
+| 앱 | 붙는 방법 | 등록 명령 / 위치 |
+| --- | --- | --- |
+| **Claude Code** | 원격 MCP 또는 플러그인 | `claude mcp add --transport http pickle-connect https://<worker>/mcp --header "Authorization: Bearer <token>"` |
+| **Claude 앱** (claude.ai) | 커스텀 커넥터 | Settings → Connectors → **Add custom connector** → `https://<worker>/mcp` (유료 플랜. 토큰은 `?token=<token>`) |
+| **Codex CLI** | `~/.codex/config.toml` | `[mcp_servers.pickle-connect]` 에 `url` 또는 `command = "node"` (아래 예시) |
+| **ChatGPT 앱** | Custom GPT Actions | GPT 편집 → Actions → **Import from URL** → `https://<worker>/openapi.json` · 인증은 API Key/Bearer |
+| **Grok** | MCP 커스텀 커넥터 | grok.com/connectors → **New Connector** → **Custom** → `https://<worker>/mcp` (+ Bearer 토큰) |
+
+### Claude Code
+
+```bash
+# 원격 MCP (가장 간단)
+claude mcp add --transport http pickle-connect https://<worker>/mcp \
+  --header "Authorization: Bearer <token>"
+
+# 또는 이 레포를 플러그인으로 설치
+export PICKLE_RELAY_URL=https://<worker>
+export PICKLE_RELAY_TOKEN=<token>
+# Claude Code 안에서
+/plugin marketplace add su-record/pickle-connect
+/plugin install pickle-connect@pickle-connect
+```
+
+플러그인은 `.claude-plugin/plugin.json` 과 루트 `.mcp.json`(`mcp/index.js` 를 stdio 로 실행)을 씁니다. `.mcp.json` 은 `PICKLE_RELAY_URL`·`PICKLE_RELAY_TOKEN` 환경변수를 그대로 읽으므로, Claude Code 를 띄우기 전에 export 해 두면 됩니다.
+
+### Codex CLI
+
+`~/.codex/config.toml`:
+
+```toml
+# ① 원격 HTTP MCP
+[mcp_servers.pickle-connect]
+url = "https://<worker>/mcp"
+bearer_token_env_var = "PICKLE_RELAY_TOKEN"
+
+# ② 또는 로컬 stdio
+# [mcp_servers.pickle-connect]
+# command = "node"
+# args = ["/절대경로/pickle-connect/mcp/index.js"]
+# env = { PICKLE_RELAY_URL = "https://<worker>", PICKLE_RELAY_TOKEN = "<token>" }
+```
+
+### ChatGPT 앱
+
+1. GPT 만들기 → **Configure** → **Actions** → **Add actions**.
+2. **Import from URL** 에 `https://<worker>/openapi.json` 을 넣거나, `openapi/openapi.json` 파일을 열어 `servers[0].url` 을 내 주소로 고친 뒤 붙여 넣습니다.
+3. Authentication: **API Key → Bearer** 에 서버 토큰을 넣습니다(토큰을 안 걸었으면 None).
+4. 대화에서 "피클에게 내일 일정 물어봐" 처럼 쓰면 `askPickle` 이 불리고, 답은 몇 분 뒤 `checkPickleReply` 로 확인합니다.
+
+> ChatGPT 는 서버가 **공개 HTTPS 주소**여야 합니다. `localhost` 는 붙지 않으니 Worker 주소를 쓰세요.
+
+### Grok
+
+1. [grok.com/connectors](https://grok.com/connectors) → **New Connector** → **Custom**.
+2. MCP 서버 URL 에 `https://<worker>/mcp` 를 넣고, 인증은 **Bearer 토큰**에 서버 토큰을 넣습니다.
+3. Grok 이 `ask_pickle`·`check_pickle_reply`·`list_pickle_messages` 를 자동으로 찾아 씁니다.
+
+- grok.com 커넥터와 Grok Bot 모두 **Streamable HTTP** 를 지원합니다(로컬 stdio 는 grok.com 에서 불가).
+- xAI API 에서 직접 붙일 때는 `server_url`·`authorization` 파라미터로 같은 `/mcp` 를 지정하면 됩니다.
+- OpenAPI 액션을 쓰는 쪽이면 `openapi/openapi.json` 의 `servers[0].url` 을 내 주소로 고쳐 넣습니다.
+
+---
 
 ## 중계 서버 HTTP 인박스 규격
 
@@ -77,7 +198,9 @@
 ```json
 {
   "ok": true,
-  "service": "relay",
+  "service": "pickle-connect-relay",
+  "version": "1.1.0",
+  "auth": "open",
   "at": "2026-12-06T05:00:00Z"
 }
 ```
@@ -93,12 +216,15 @@ Authorization: Bearer app_xxxxxxxxxxxxxxxx
 
 ```json
 {
+  "ok": true,
+  "count": 1,
   "messages": [
     {
       "id": "m_7f3a91",
       "from": "app",
       "title": "빌드 스크립트 검토",
       "text": "releases/mac-arm64 서명 스크립트를 고쳤어. npm run dist 전에 봐 줘.",
+      "status": "pending",
       "at": "2026-12-06T09:41:00+09:00"
     }
   ]
@@ -107,7 +233,7 @@ Authorization: Bearer app_xxxxxxxxxxxxxxxx
 
 ### `POST /api/pickle/reply`
 
-피클의 답을 앱으로 되돌려 보냅니다. 릴레이는 이 항목을 외부 앱의 WebSocket으로 밀어 넣고 큐에서 지웁니다.
+피클의 답을 앱으로 되돌려 보냅니다. 릴레이는 이 항목을 답한 것으로 표시하고 인박스에서 뺍니다.
 
 ```
 POST /api/pickle/reply
@@ -120,36 +246,28 @@ Authorization: Bearer app_xxxxxxxxxxxxxxxx
   "at": "2026-12-06T09:48:00+09:00"
 }
 
-→ { "ok": true }
+→ { "ok": true, "id": "m_7f3a91", "status": "answered" }
 ```
 
-### Worker 라우트 스케치 (Cloudflare)
+### 외부 AI 쪽 주소
 
-토큰 하나가 큐 하나입니다. Durable Object 이름을 토큰에서 만들면 방을 따로 관리하지 않아도 됩니다.
+```
+POST /api/ask            { "text": "…", "title": "…" }  → 202 { "ok": true, "id": "m_…" }
+GET  /api/status?id=m_…  → { "status": "pending" | "answered", "reply": "…" }
+GET  /api/ask/m_…        → 같은 조회(경로형)
+GET  /api/messages?status=answered&limit=20
+POST /mcp                MCP JSON-RPC 2.0 (initialize · tools/list · tools/call)
+GET  /openapi.json       OpenAPI 3.1 (servers[0].url = 요청한 주소)
+```
+
+### Worker 라우트 (실제 구현)
+
+`worker/src/index.js` 에 위 규격이 그대로 들어 있습니다. 토큰 하나가 큐 하나이고, Durable Object 이름을 토큰 해시에서 만들어 방을 따로 관리하지 않습니다.
 
 ```js
-// relay/src/pickle.js — 피클용 HTTP 인박스 (스케치)
-export default {
-  async fetch(req, env) {
-    const url = new URL(req.url);
-    if (url.pathname === "/health") return Response.json({ ok: true });
-
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    if (!token) return new Response("unauthorized", { status: 401 });
-
-    // 토큰 하나가 큐 하나: 같은 토큰을 쓰는 앱과 피클만 같은 큐를 본다.
-    const stub = env.QUEUES.get(env.QUEUES.idFromName(token));
-
-    if (url.pathname === "/api/pickle/inbox" && req.method === "GET")
-      return stub.fetch("https://queue/inbox");
-    if (url.pathname === "/api/pickle/reply" && req.method === "POST")
-      return stub.fetch("https://queue/reply", { method: "POST", body: await req.text() });
-
-    return new Response("not found", { status: 404 });
-  }
-};
-// Queue: 외부 앱의 WebSocket 메시지를 pending 큐에 쌓고
-// GET /inbox 로 내보낸 뒤, POST /reply 는 앱 소켓으로 밀어 넣고 큐에서 뺀다.
+// 요약: 토큰 검사 → 큐(DO) 선택 → op 별 처리
+const queue = queueNameFor(token, env);           // 토큰마다 다른 큐
+const { data } = await queueRpc(env, queue, "ask", { text, title });
 ```
 
 ### 규격을 붙일 때 주의할 점
@@ -160,13 +278,19 @@ export default {
 - 인박스가 `pending`을 돌려줄 때 `at`을 함께 주면 피클이 중복 수신을 걸러냅니다(같은 `id`는 한 번만 처리).
 - `title`·`text`·`at`·`from` 키는 생략해도 되고, 릴레이가 다른 키 이름(`body`, `content`, `message_id` 등)을 써도 미니앱이 찾아 읽습니다.
 
+---
+
 ## 파일 구성
 
 | 파일 | 역할 |
 | --- | --- |
-| `index.html` | 미니앱 화면 한 장. 활성화(STEP 1) → 메시지 브릿지 · 연결 · 프로토콜 탭 |
-| `app.py` | Flask 백엔드. 인박스 호출, `bridge.db`(SQLite)에 메시지·설정·발송 대기 저장 |
-| `README.md` | 이 문서 |
+| `mini-app/index.html` | 미니앱 화면 한 장. 활성화(STEP 1) → 메시지 브릿지 · 연결 · 프로토콜 탭 |
+| `mini-app/app.py` | Flask 백엔드. 인박스 호출, `bridge.db`(SQLite)에 메시지·설정·발송 대기 저장 |
+| `worker/` | Cloudflare Worker 중계 서버 완제품. `npx wrangler deploy` 한 번으로 배포 |
+| `mcp/` | 로컬 stdio MCP 서버 (`ask_pickle`, `check_pickle_reply`, `list_pickle_messages`) |
+| `.claude-plugin/` | Claude Code 플러그인 매니페스트·마켓플레이스 |
+| `.mcp.json` | Claude Code 플러그인이 쓰는 MCP 설정 |
+| `openapi/openapi.json` | ChatGPT 액션에 붙여 넣는 OpenAPI 3.1 스펙 |
 
 ### 백엔드 요구사항
 
@@ -175,10 +299,20 @@ export default {
 
 ```bash
 pip install flask requests
-python app.py
+flask --app mini-app/app.py run      # 로컬에서 화면까지 직접 확인할 때
 ```
 
+미니앱으로 설치하면 플랫폼이 `mini-app/app.py` 를 알아서 띄웁니다. 위 명령은 파일을 직접 고쳐 볼 때만 쓰세요.
+
 로컬에서 화면만 확인하려면 연동 없이 **테스트 모드**로 열 수 있습니다. 테스트 모드에서는 동기화가 꺼지고 메시지는 그 기기에만 기록됩니다.
+
+### 테스트
+
+```bash
+cd worker && node test/worker.test.js     # Worker 단위 테스트 16개 (의존성 없음)
+cd worker && python3 test/app_compat.py   # mini-app/app.py 와 왕복 호환성 (flask·requests·node)
+cd mcp && node test/smoke.js              # stdio MCP 스모크
+```
 
 ## 개인정보
 

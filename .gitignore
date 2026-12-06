@@ -1,0 +1,20 @@
+# Worker
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars
+worker/dist/
+
+# MCP
+mcp/node_modules/
+
+# 미니앱 런타임
+bridge.db
+bridge.db-journal
+*.sqlite
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store

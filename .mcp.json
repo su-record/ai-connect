@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "pickle-connect": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/index.js"],
+      "env": {
+        "PICKLE_RELAY_URL": "${PICKLE_RELAY_URL}",
+        "PICKLE_RELAY_TOKEN": "${PICKLE_RELAY_TOKEN}"
+      }
+    }
+  }
+}
