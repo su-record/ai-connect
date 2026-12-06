@@ -17,12 +17,13 @@
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import time
 from datetime import datetime, timedelta
 
 import requests
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request
 
 app = Flask(__name__)
 
@@ -108,16 +109,22 @@ def short_error(exc):
     return name + ": " + (str(exc) or name)[:180]
 
 
+# 주소 칸에 실수로 붙여 넣은 중계 서버의 문 경로. 떼어 내고 서버 주소만 남긴다.
+_RELAY_PATH = re.compile(r"/(health|mcp|openapi\.json|api(/.*)?)$", re.IGNORECASE)
+
+
 def norm_url(url):
-    """http(s) 주소만 받는다. 스킴이 없으면 https 로 본다."""
+    """http(s) 주소만 받는다. 스킴이 없으면 https 로 보고, 대소문자는 가리지 않는다."""
     url = (url or "").strip()
     if not url:
         return ""
     if "://" not in url:
         url = "https://" + url
-    if not (url.startswith("http://") or url.startswith("https://")):
+    scheme, rest = url.split("://", 1)
+    if scheme.lower() not in ("http", "https") or not rest.strip("/"):
         return ""
-    return url.rstrip("/")
+    url = scheme.lower() + "://" + rest.rstrip("/")
+    return _RELAY_PATH.sub("", url).rstrip("/")
 
 
 def host_of(url):
@@ -211,13 +218,24 @@ def retitle_demo(conn):
 
 
 def db():
+    """요청 하나에 연결 하나. 요청이 끝나면 close_db 가 닫는다."""
+    if "db" in g:
+        return g.db
     os.makedirs(DATA_DIR, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
     seed(conn)
     retitle_demo(conn)
+    g.db = conn
     return conn
+
+
+@app.teardown_appcontext
+def close_db(_error):
+    conn = g.pop("db", None)
+    if conn is not None:
+        conn.close()
 
 
 def fetch_messages(conn, limit=LIST_LIMIT):
@@ -323,6 +341,19 @@ def read_note(conn, key):
     return value if isinstance(value, dict) else None
 
 
+def relay_blocked(conn):
+    """중계 서버로 나가면 안 되는 상태면 그 까닭을, 나가도 되면 빈 글자를 돌려준다.
+
+    화면은 활성화 전·테스트 모드에서 동기화를 막지만, 피클이 백엔드를 바로 부를 때도 같은 규칙을 지킨다.
+    """
+    activation = activation_of(conn)
+    if not activation["active"]:
+        return "아직 활성화되지 않았습니다. 미니앱에서 연결부터 해 주세요."
+    if activation["demo"]:
+        return "테스트 모드에서는 중계 서버와 주고받지 않습니다."
+    return ""
+
+
 def resolve(conn, payload):
     """요청 본문 → 마지막 저장값 → STATE_FILE 순으로 설정을 고른다.
 
@@ -398,7 +429,8 @@ def run_checks(url, token):
         "preview": inbox["body"][:180],
     })
 
-    reachable = health["ok"] or inbox["ok"]
+    # 중계 서버의 /health 는 토큰 없이도 열려 있다. 인박스까지 통과해야 토큰이 맞는 것이다.
+    reachable = health["ok"] and inbox["ok"]
     if health["ok"] and inbox["ok"]:
         detail = "중계 서버와 인박스가 응답합니다"
     elif health["ok"]:
@@ -472,9 +504,8 @@ def upsert_relay(conn, item):
     if not mid:
         mid = "relay-" + hashlib.sha1((at + "|" + text).encode("utf-8")).hexdigest()[:10]
     title = first_str(item, "title", "subject") or "앱 요청"
-    sender = first_str(item, "from", "role", "by").lower()
-    # "vica"는 클라이언트 이름을 그대로 보내는 릴레이와의 호환용.
-    direction = "request" if sender in ("", "vica", "desktop", "computer", "app") else "reply"
+    # 인박스에는 피클에게 온 요청만 들어온다. 보낸 쪽 이름(app·mcp·tory…)과 상관없이 요청이다.
+    direction = "request"
 
     current = conn.execute("SELECT status FROM messages WHERE id = ?", (mid,)).fetchone()
     if current is None:
@@ -594,6 +625,9 @@ def settings_form():
 def ping():
     """이미 활성화된 연결이 지금도 살아 있는지 확인한다(상태는 바꾸지 않는다)."""
     conn = db()
+    blocked = relay_blocked(conn)
+    if blocked:
+        return jsonify(ok=False, reachable=False, detail=blocked, checks=[])
     url, token, explicit = resolve(conn, get_json())
     if not url:
         if explicit:
@@ -685,8 +719,11 @@ def disconnect():
 @app.post("/api/sync")
 def sync():
     conn = db()
-    url, token, explicit = resolve(conn, get_json())
     messages = fetch_messages(conn)
+    blocked = relay_blocked(conn)
+    if blocked:
+        return jsonify(ok=False, reachable=False, detail=blocked, added=0, flushed=0, messages=messages)
+    url, token, explicit = resolve(conn, get_json())
 
     if not url:
         if explicit:
@@ -794,17 +831,19 @@ def reply():
             message=fetch_message(conn, mid),
         )
 
-    if not url:
+    blocked = relay_blocked(conn)
+    if blocked or not url:
+        reason = blocked or "중계 서버 미설정"
         conn.execute("UPDATE messages SET status = 'queued', delivery = 'unsent' WHERE id = ?", (mid,))
         conn.execute(
             "INSERT INTO outbox (message_id, text, at, tries, last_error) VALUES (?, ?, ?, 0, ?) "
             "ON CONFLICT(message_id) DO UPDATE SET text = excluded.text, at = excluded.at",
-            (mid, text, at, "중계 서버 미설정"),
+            (mid, text, at, reason),
         )
         conn.commit()
         return jsonify(
             ok=True, delivered=False, status="queued",
-            detail="중계 서버가 설정되지 않아 발송 대기에 두었습니다",
+            detail=reason + " · 발송 대기에 두었습니다",
             message=fetch_message(conn, mid),
         )
 
