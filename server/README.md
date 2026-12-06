@@ -23,7 +23,7 @@ node src/index.js          # 또는 npm start
 
 ```bash
 curl -s http://localhost:8787/health
-# {"ok":true,"service":"pickle-connect-relay","name":"pickle-connect-relay","version":"1.1.0","auth":"open","at":"..."}
+# {"ok":true,"service":"pickle-connect-relay","name":"pickle-connect-relay","version":"1.2.0","auth":"open","at":"..."}
 ```
 
 공개 주소에 올릴 때는 토큰을 거세요.
@@ -84,7 +84,7 @@ docker run -d --name pickle-connect-relay \
 - 쓰기는 **큐별로 직렬화**하고, 임시 파일에 쓴 뒤 `rename` 으로 바꿉니다. 동시에
   여러 요청이 들어와도 파일이 반쯤 쓰인 상태로 남지 않고, 서버를 재시작해도
   대기 중인 요청과 답장이 그대로 있습니다.
-- 큐는 최대 **300건**까지 보관하고, 넘으면 오래된 `answered` 부터 정리합니다
+- 큐는 최대 **300건**까지 보관하고, 넘으면 오래 전에 답한 `answered` 부터 정리합니다. 답을 기다리는 요청이 200건이면 새 요청은 `429` 로 거절합니다
   (`pending` 은 남김).
 - 백업은 `DATA_DIR` 폴더를 복사하면 끝입니다. Docker 면
   `docker run --rm -v relay-data:/data -v "$PWD":/backup alpine tar czf /backup/relay-data.tgz -C /data .`
@@ -131,7 +131,8 @@ server {
 ```
 
 인증서는 `sudo certbot --nginx -d relay.example.com` 으로 받으면 됩니다.
-프록시 뒤에서는 `HOST=127.0.0.1` 로 두어 8787 포트를 밖에 열지 마세요.
+프록시 뒤에서는 `HOST=127.0.0.1` 로 두어 8787 포트를 밖에 열지 마세요. Docker 는 컨테이너 안에서
+`HOST=0.0.0.0` 이어야 하므로 대신 `docker-compose.yml` 의 포트를 `127.0.0.1:8787:8787`(기본값)로 둡니다.
 
 ## AWS (EC2 · Lightsail) 에서
 
@@ -208,15 +209,17 @@ MCP·OpenAPI 를 외부 AI 에 붙이는 방법은 루트 [README](../README.md)
 
 ```bash
 cd server
-npm test        # 또는 node --test test/server.test.js
+npm test        # 24개. 윈도처럼 python3 이 없으면 PYTHON=python npm test
 ```
 
-- `test/server.test.js` — 서버를 실제로 띄워 20개 항목을 확인합니다: open/token 모드,
+- `test/server.test.js` — 서버를 실제로 띄워 확인합니다: open/token 모드,
   401, `X-Relay-Token`·쿼리 토큰, 토큰별 큐 격리, ask→inbox→reply→status 왕복,
-  경로형 조회, MCP `initialize`·`tools/list`·`tools/call`·`wait_seconds`·알림·오류,
-  `/openapi.json`, 404, **파일 영속성(재시작)**, **동시 요청 직렬화**.
-- 마지막 항목은 `mini-app/app.py` 를 Flask 테스트 클라이언트로 실제 실행해
-  활성화 → 동기화 → 답장까지 왕복합니다(python3 + flask + requests 필요, 없으면 skip).
+  경로형 조회, `/openapi.json`, 404, **파일 영속성(재시작)**, **동시 요청 직렬화**.
+- `test/mcp.test.js` — MCP `initialize`·`tools/list`·`tools/call`·`wait_seconds`·알림·오류.
+- `test/limits.test.js` — 대기 요청 상한(429), 깨진 큐 파일 보존, 깨진 퍼센트 인코딩(400), 답장 길이 제한.
+- `server.test.js` 의 마지막 항목은 `mini-app/app.py` 를 Flask 테스트 클라이언트로 실제 실행해
+  활성화 → 동기화 → 답장까지 왕복합니다(python + flask + requests 필요, 없으면 skip).
+- 코드: `src/index.js`(서버·주소 분기) · `api.js` · `mcp.js` · `openapi.js` · `auth.js` · `store.js`(파일 저장) · `shared.js`
   단독 실행: `python3 test/app_compat.py http://127.0.0.1:8787`
 
 ## Worker 와 무엇이 다른가

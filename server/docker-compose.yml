@@ -12,8 +12,11 @@ services:
     image: pickle-connect-relay:latest
     container_name: pickle-connect-relay
     restart: unless-stopped
+    # 기본은 이 컴퓨터 안(127.0.0.1)에서만 열린다. 도커는 ufw 같은 방화벽 규칙을 건너뛰므로
+    # "8787:8787" 로 바꾸면 토큰 없는 서버가 인터넷에 그대로 열린다. 밖에 열 때는 토큰을 먼저 걸고
+    # 같은 컴퓨터의 Caddy·Nginx 로 HTTPS 를 붙이세요(README).
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     environment:
       PORT: "8787"
       HOST: "0.0.0.0"
