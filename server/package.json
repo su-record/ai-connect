@@ -1,0 +1,16 @@
+{
+  "name": "pickle-connect-relay-node",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "피클 커넥트 중계 서버 — AWS·VPS·Docker용 일반 Node.js 서버 (피클 인박스 + MCP + OpenAPI)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/server.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {}
+}

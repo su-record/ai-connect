@@ -50,6 +50,25 @@ npx wrangler deploy     # → https://pickle-connect-relay.<account>.workers.dev
 - 공개 주소에 올릴 때는 `npx wrangler secret put RELAY_TOKEN` 으로 토큰을 걸고, 같은 값을 미니앱 인증 토큰 칸에 넣습니다.
 - 배포가 끝나면 나온 주소를 미니앱 **개인 서버** 칸에 넣고 「연결 확인」까지 눌러 주세요.
 
+### 중계 서버 배포 — AWS·VPS·Docker 사용자
+
+Cloudflare 대신 이미 쓰는 서버가 있다면 `server/` 를 그대로 돌리면 됩니다.
+계약(`/health`·`/api/*`·`/mcp`·`/openapi.json`)은 `worker/` 와 같고, 외부 npm
+패키지가 없어 Node 18 이상만 있으면 됩니다.
+
+```bash
+# Node.js 직접
+cd server && node src/index.js            # → http://localhost:8787
+
+# 또는 Docker 한 줄
+cd server && docker compose up -d         # → http://localhost:8787
+```
+
+- 공개 주소에는 토큰을 거세요: `RELAY_TOKEN=... node src/index.js` (Docker 는 `RELAY_TOKEN` 환경변수).
+- HTTPS 는 Caddy/Nginx 리버스 프록시로 붙입니다. `server/README.md` 에 Caddyfile·Nginx 설정,
+  AWS EC2·Lightsail 보안 그룹, systemd 예시까지 있습니다.
+- 자세한 실행·환경변수·백업 안내: [`server/README.md`](server/README.md)
+
 ---
 
 ## 폴더 구조
@@ -63,6 +82,10 @@ pickle-connect/
 │   ├── src/index.js     Worker 본체 (순수 ESM, 빌드 없음)
 │   ├── wrangler.jsonc   배포 설정 (Durable Object 바인딩 QUEUES)
 │   └── test/            단위 테스트 · app.py 호환성 테스트
+├── server/              AWS·VPS·Docker용 일반 Node.js 중계 서버 완제품 (같은 계약)
+│   ├── src/index.js     서버 본체 (Node 내장 모듈만, 외부 패키지 0개)
+│   ├── Dockerfile · docker-compose.yml   한 줄 실행
+│   └── test/            단위 테스트 · app.py 호환성 테스트
 ├── mcp/                 로컬 stdio MCP 서버 (Claude Code·Claude Desktop·Codex CLI)
 ├── .claude-plugin/      Claude Code 플러그인 매니페스트 · 마켓플레이스
 ├── .mcp.json            Claude Code 플러그인용 MCP 설정
@@ -73,7 +96,8 @@ pickle-connect/
 | 폴더 | 누가 쓰나 | 언제 필요 |
 | --- | --- | --- |
 | `mini-app/` | 피클(미니앱) | 항상 (이게 본체) |
-| `worker/` | 피클 + 외부 AI | 중계 서버가 없을 때 · 외부 AI 를 붙일 때 |
+| `worker/` | 피클 + 외부 AI | Cloudflare 에 중계 서버를 올릴 때 |
+| `server/` | 피클 + 외부 AI | AWS·VPS·홈서버·Docker 에 중계 서버를 올릴 때 |
 | `mcp/` | 로컬 AI CLI | Claude Code·Claude Desktop·Codex CLI 에 stdio 로 붙일 때 |
 | `.claude-plugin/` | Claude Code | `/plugin` 명령으로 설치할 때 |
 | `openapi/` | ChatGPT (·Grok 액션) | 액션에 스펙을 직접 붙여 넣을 때 |
@@ -86,7 +110,7 @@ pickle-connect/
 외부 AI (Claude Code·ChatGPT·Grok·Codex…)      피클 (미니앱)
         │  POST /api/ask  ─┐                      │
         │                  ▼                      │
-        │           중계 서버 (Worker)  ◀── GET /api/pickle/inbox ──┘
+        │           중계 서버 (Worker·Node)  ◀── GET /api/pickle/inbox ──┘
         │                  │                      │
         └─ GET /api/status ◀┘         POST /api/pickle/reply ◀── 답장 작성
 ```
@@ -115,7 +139,7 @@ pickle-connect/
 
 ## 외부 AI 앱에 붙이기
 
-중계 서버(`worker/`)가 앞문(피클)과 함께 **뒷문 두 개**를 열어 둡니다.
+중계 서버(`worker/` 또는 `server/`)가 앞문(피클)과 함께 **뒷문 두 개**를 열어 둡니다.
 
 | 문 | 주소 | 붙는 앱 |
 | --- | --- | --- |
@@ -264,7 +288,7 @@ GET  /openapi.json       OpenAPI 3.1 (servers[0].url = 요청한 주소)
 
 ### Worker 라우트 (실제 구현)
 
-`worker/src/index.js` 에 위 규격이 그대로 들어 있습니다. 토큰 하나가 큐 하나이고, Durable Object 이름을 토큰 해시에서 만들어 방을 따로 관리하지 않습니다.
+`worker/src/index.js` 에 위 규격이 그대로 들어 있습니다. 토큰 하나가 큐 하나이고, Durable Object 이름을 토큰 해시에서 만들어 방을 따로 관리하지 않습니다. 같은 규격이 `server/src/index.js`(AWS·VPS·Docker용 Node.js)에도 똑같이 들어 있습니다.
 
 ```js
 // 요약: 토큰 검사 → 큐(DO) 선택 → op 별 처리
@@ -289,6 +313,7 @@ const { data } = await queueRpc(env, queue, "ask", { text, title });
 | `mini-app/index.html` | 미니앱 화면 한 장. 활성화(STEP 1) → 메시지 브릿지 · 연결 · 프로토콜 탭 |
 | `mini-app/app.py` | Flask 백엔드. 인박스 호출, `bridge.db`(SQLite)에 메시지·설정·발송 대기 저장 |
 | `worker/` | Cloudflare Worker 중계 서버 완제품. `npx wrangler deploy` 한 번으로 배포 |
+| `server/` | AWS·VPS·Docker용 일반 Node.js 중계 서버 완제품. `node src/index.js` 또는 `docker compose up -d` |
 | `mcp/` | 로컬 stdio MCP 서버 (`ask_pickle`, `check_pickle_reply`, `list_pickle_messages`) |
 | `.claude-plugin/` | Claude Code 플러그인 매니페스트·마켓플레이스 |
 | `.mcp.json` | Claude Code 플러그인이 쓰는 MCP 설정 |
@@ -313,6 +338,7 @@ flask --app mini-app/app.py run      # 로컬에서 화면까지 직접 확인�
 ```bash
 cd worker && node test/worker.test.js     # Worker 단위 테스트 16개 (의존성 없음)
 cd worker && python3 test/app_compat.py   # mini-app/app.py 와 왕복 호환성 (flask·requests·node)
+cd server && npm test                     # Node 서버 단위 테스트 20개 (의존성 없음, app.py 왕복 포함)
 cd mcp && node test/smoke.js              # stdio MCP 스모크
 ```
 

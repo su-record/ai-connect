@@ -4,6 +4,10 @@ worker/.wrangler/
 worker/.dev.vars
 worker/dist/
 
+# Node 서버 (server/) — 런타임 큐 데이터는 커밋하지 않는다
+server/data/
+server/node_modules/
+
 # MCP
 mcp/node_modules/
 
