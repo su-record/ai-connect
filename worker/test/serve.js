@@ -1,10 +1,10 @@
 /**
- * 로컬 확인용 실행기 — Worker 를 Node http 서버로 감싸서 띄웁니다.
+ * Local runner — wraps the Worker in a Node http server.
  *
  *   node worker/test/serve.js 8787
  *
- * 실제 Cloudflare 에 올리기 전에 미니앱(app.py)과의 왕복을 확인할 때 씁니다.
- * 개인 모드(토큰 없음)로 뜹니다. 토큰을 걸려면 RELAY_TOKEN=... 환경변수를 주세요.
+ * Use it to check the round trip with the mini app (app.py) before deploying to Cloudflare.
+ * Starts in personal mode (no token). Set the RELAY_TOKEN=... environment variable to require a token.
  */
 import http from "node:http";
 import worker from "../src/index.js";

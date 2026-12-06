@@ -1,5 +1,5 @@
 /**
- * 인증 · 큐 이름 (Worker 와 같은 규칙).
+ * Auth and queue names (same rules as the Worker).
  */
 
 import crypto from "node:crypto";
@@ -19,12 +19,12 @@ export function presentedToken(req, url) {
   if (match) return match[1].trim();
   const header = req.headers["x-relay-token"];
   if (header && String(header).trim()) return String(header).trim();
-  // 헤더를 못 넣는 앱(커스텀 커넥터 URL 등)을 위한 대비책.
+  // Fallback for apps that cannot set headers (custom connector URLs, etc.).
   return (url.searchParams.get("token") || url.searchParams.get("key") || "").trim();
 }
 
 export function tokenAllowed(token, expected) {
-  if (!expected.length) return true; // 개인 모드 · 열린 서버
+  if (!expected.length) return true; // personal mode / open server
   if (!token) return false;
   return expected.some((value) => constantTimeEqual(value, token));
 }
@@ -38,7 +38,7 @@ export function constantTimeEqual(a, b) {
 
 export function queueNameFor(token, expected) {
   if (!expected.length) return "personal";
-  // 토큰이 곧 큐의 이름. 토큰 원문을 파일 이름에 남기지 않으려고 해시만 쓴다.
+  // The token is the queue name. Only a hash is used so the raw token never appears in a file name.
   return "q-" + fnv1a("" + token).toString(16).padStart(8, "0") + "-" + token.length;
 }
 

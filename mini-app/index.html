@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ko" data-wide>
+<html lang="en" data-wide>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0f1614">
-<title>AI 커넥트</title>
+<title>AI Connect</title>
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
@@ -20,233 +20,233 @@
       </div>
     </div>
     <div class="top-right">
-      <span class="status-text mono" id="ledText">미활성</span>
-      <button class="icon-btn" id="btnSyncTop" type="button" aria-label="동기화" hidden>⟳</button>
+      <span class="status-text mono" id="ledText">Inactive</span>
+      <button class="icon-btn" id="btnSyncTop" type="button" aria-label="Sync" hidden>⟳</button>
     </div>
   </header>
 
-  <!-- ══ STEP 1 · 활성화 (미활성 상태의 첫 화면) ═══════════════ -->
+  <!-- ══ STEP 1 · Activation (first screen while inactive) ═════ -->
   <section class="gate" id="gate">
     <div class="hero">
       <span class="step mono">STEP 1 · ACTIVATE</span>
-      <h1>먼저 연결을 활성화하세요</h1>
-      <p>내가 구축한 서버(URL) 또는 월 구독(토큰) — 한 칸만 넣으면 바로 시작합니다. 연결이 확인되면 동기화와 메시지 브릿지가 열립니다.</p>
+      <h1>Activate your connection first</h1>
+      <p>Your own server (URL) or a subscription (token) — fill in one field to start. Once the connection checks out, sync and the message bridge open up.</p>
     </div>
 
-    <div class="modes" role="radiogroup" aria-label="연결 방식">
+    <div class="modes" role="radiogroup" aria-label="Connection type">
       <button type="button" class="mode" data-mode="byos" role="radio" aria-checked="true">
-        <span class="mode-k">개인 서버</span>
-        <b>구축하고 연결하기</b>
-        <span class="mode-d">내 서버 URL만 넣으면 시작</span>
+        <span class="mode-k">Your own server</span>
+        <b>Build &amp; connect</b>
+        <span class="mode-d">Just enter your server URL</span>
         <span class="mode-host">https://…</span>
       </button>
       <button type="button" class="mode" data-mode="hosted" role="radio" aria-checked="false">
-        <span class="mode-k">월 구독</span>
-        <b>토큰으로 연결하기</b>
-        <span class="mode-d">발급받은 토큰만 넣으면 시작</span>
+        <span class="mode-k">Subscription</span>
+        <b>Connect with a token</b>
+        <span class="mode-d">Just enter your token</span>
         <span class="mode-host" id="modeHostedHost">vica.torylabs.dev</span>
       </button>
     </div>
 
     <form class="gate-form" id="gateForm" novalidate>
       <label class="field" id="fieldUrl">
-        <span class="field-k">중계 서버 URL</span>
+        <span class="field-k">Relay server URL</span>
         <input id="gUrl" class="mono" type="url" inputmode="url" autocomplete="off"
                spellcheck="false" autocapitalize="off" placeholder="https://my-relay.workers.dev">
       </label>
 
       <label class="field" id="fieldToken">
-        <span class="field-k"><span id="tokenLabel">인증 토큰</span><span class="opt" id="tokenOpt">선택</span></span>
+        <span class="field-k"><span id="tokenLabel">Auth token</span><span class="opt" id="tokenOpt">Optional</span></span>
         <span class="row">
           <input id="gToken" class="mono" type="password" autocomplete="off" spellcheck="false"
-                 autocapitalize="off" placeholder="없으면 비워 두세요">
-          <button type="button" id="btnEye" aria-label="토큰 보기">보기</button>
+                 autocapitalize="off" placeholder="Leave blank if none">
+          <button type="button" id="btnEye" aria-label="Show token">Show</button>
         </span>
-        <span class="field-h" id="tokenHint">서버에 토큰을 걸었을 때만 넣으세요. 없으면 비워 두고 시작합니다.</span>
+        <span class="field-h" id="tokenHint">Only if your server requires a token. Otherwise leave it blank.</span>
       </label>
 
       <p class="gate-err" id="gateErr" hidden></p>
-      <button type="submit" class="primary big" id="btnActivate">개인 서버로 연결하기</button>
-      <p class="gate-note">연결 확인( /health · 인박스 )이 통과해야 활성화됩니다.</p>
+      <button type="submit" class="primary big" id="btnActivate">Connect to your server</button>
+      <p class="gate-note">Activation needs the connection check (/health · inbox) to pass.</p>
     </form>
 
     <div class="assist" id="byosAssist">
-      <b>아직 개인 서버가 없나요?</b>
-      <p>Cloudflare Worker 하나면 됩니다. 피클에게 구축을 맡기면 내 Cloudflare 계정에 배포하고, 끝난 뒤 주소를 위 칸에 채워 줍니다.</p>
-      <a class="pickle-call" href="prompt:내 Cloudflare 계정으로 AI 커넥트용 중계 서버 만들어서 URL 연결해 줘">
+      <b>No server of your own yet?</b>
+      <p>A single Cloudflare Worker is enough. Pickle can build it, deploy it to your Cloudflare account, and fill in the URL above when done.</p>
+      <a class="pickle-call" href="prompt:Build an AI Connect relay server on my Cloudflare account and connect its URL">
         <span class="dot"></span>
         <span class="pc-text">
-          <b>피클에게 Cloudflare 서버 구축 맡기기</b>
-          <em>배포 후 URL 연결까지 대신</em>
+          <b>Have Pickle build a Cloudflare server</b>
+          <em>Deploys and connects the URL for you</em>
         </span>
         <span class="arrow">→</span>
       </a>
     </div>
 
     <div class="assist" id="hostedAssist" hidden>
-      <b>아직 토큰이 없나요?</b>
-      <p>월 구독 토큰은 발급 페이지에서 결제와 함께 받습니다. 받은 토큰을 위 칸에 넣으면 바로 시작합니다.</p>
+      <b>No token yet?</b>
+      <p>You get a subscription token on the sign-up page when you pay. Enter it above to start right away.</p>
       <a class="pickle-call" id="issueLink" href="https://vica.torylabs.dev/subscribe"
          target="_blank" rel="noopener noreferrer" hidden>
         <span class="dot"></span>
         <span class="pc-text">
-          <b>토큰 발급받기</b>
-          <em id="issueMeta">월 구독 결제 · vica.torylabs.dev</em>
+          <b>Get a token</b>
+          <em id="issueMeta">Subscribe · vica.torylabs.dev</em>
         </span>
         <span class="arrow">→</span>
       </a>
       <button type="button" class="pickle-call issue-btn" id="btnIssueToken" disabled>
         <span class="dot"></span>
         <span class="pc-text">
-          <b>토큰 발급받기 (준비 중)</b>
-          <em>열리면 자동으로 켜져요</em>
+          <b>Get a token (coming soon)</b>
+          <em>Turns on automatically when ready</em>
         </span>
         <span class="arrow">—</span>
       </button>
       <p class="issue-note" id="issueNote">
-        토큰 발급 페이지를 준비하고 있습니다. 열리면 이 버튼이 자동으로 켜지고, 받은 토큰을 위 칸에 넣으면 바로 시작합니다.
-        그전에 필요하면 <a href="prompt:AI 커넥트 월 구독 토큰은 지금 발급받을 수 있어?">피클에게 물어보기</a>
+        The token page is not open yet. This button turns on automatically when it opens; then enter your token above to start.
+        Need one sooner? <a href="prompt:Can I get an AI Connect subscription token now?">Ask Pickle</a>
       </p>
     </div>
 
     <div class="banner" id="demoOffer" hidden>
       <div class="banner-t">
-        <b id="demoTitle">연결하지 못했습니다</b>
-        <span id="demoDetail">서버 없이 화면 흐름만 확인하려면 테스트 모드로 열 수 있습니다. 테스트 모드에서는 동기화가 꺼집니다.</span>
+        <b id="demoTitle">Could not connect</b>
+        <span id="demoDetail">To try the screens without a server, open in test mode. Sync is off in test mode.</span>
       </div>
-      <button type="button" id="btnDemo" class="small">테스트 모드로 열기</button>
+      <button type="button" id="btnDemo" class="small">Open in test mode</button>
     </div>
 
     <div class="checks" id="checks" hidden></div>
 
     <p class="gate-foot mono">
-      활성화된 뒤 언제든 ‘연결 끊기’로 설정을 지우고 다시 시작할 수 있습니다<br>
-      토큰은 이 미니앱 저장소에만 저장되고 화면 밖으로 나가지 않습니다
+      After activation, use ‘Disconnect’ anytime to clear the settings and start over<br>
+      Your token is stored only in this mini app and never leaves it
     </p>
   </section>
 
-  <!-- ══ STEP 2 · 활성화 이후 (동기화 · 브릿지) ═══════════════ -->
+  <!-- ══ STEP 2 · After activation (sync · bridge) ════════════ -->
   <div id="activeView" hidden>
     <div class="signal" aria-hidden="true">
       <div class="node" id="nodeApp"><span class="dot"></span><b>APP</b><em>desktop</em></div>
       <div class="wire"></div>
       <div class="node" id="nodeRelay"><span class="dot"></span><b>RELAY</b><em id="relayHost">—</em></div>
       <div class="wire"></div>
-      <div class="node" id="nodePickle" data-state="on"><span class="dot"></span><b>PICKLE</b><em>이 앱</em></div>
+      <div class="node" id="nodePickle" data-state="on"><span class="dot"></span><b>PICKLE</b><em>this app</em></div>
     </div>
 
     <div class="linkbar" id="linkbar">
       <span class="led on" id="lbLed" aria-hidden="true"></span>
       <div class="lb-text">
-        <b id="lbTitle">활성화됨</b>
+        <b id="lbTitle">Activated</b>
         <em id="lbSub">—</em>
       </div>
-      <button type="button" class="small" id="btnDisconnect">연결 끊기</button>
+      <button type="button" class="small" id="btnDisconnect">Disconnect</button>
     </div>
 
     <div class="linkbar confirm" id="confirmBar" hidden>
       <div class="lb-text">
-        <b>연결을 끊을까요?</b>
-        <em>설정과 토큰이 지워지고 STEP 1로 돌아갑니다. 메시지 기록은 남습니다.</em>
+        <b>Disconnect?</b>
+        <em>Your settings and token will be cleared and you will return to STEP 1. Message history is kept.</em>
       </div>
       <div class="confirm-actions">
-        <button type="button" class="danger small" id="btnDisconnectYes">끊기</button>
-        <button type="button" class="ghost small" id="btnDisconnectNo">취소</button>
+        <button type="button" class="danger small" id="btnDisconnectYes">Disconnect</button>
+        <button type="button" class="ghost small" id="btnDisconnectNo">Cancel</button>
       </div>
     </div>
 
     <div class="shell">
       <nav class="tabs" role="tablist">
         <button class="tab active" type="button" role="tab" data-tab="bridge" aria-selected="true">
-          <em>inbox</em>메시지 브릿지
+          <em>inbox</em>Bridge
         </button>
         <button class="tab" type="button" role="tab" data-tab="conn" aria-selected="false">
-          <em>link</em>연결
+          <em>link</em>Connection
         </button>
         <button class="tab" type="button" role="tab" data-tab="proto" aria-selected="false">
-          <em>spec</em>프로토콜
+          <em>spec</em>Protocol
         </button>
       </nav>
 
       <main>
-        <!-- ── A. 메시지 브릿지 ─────────────────────────── -->
+        <!-- ── A. Message bridge ────────────────────────── -->
         <section class="panel" data-panel="bridge" role="tabpanel">
           <div class="banner" id="demoBanner" hidden>
             <div class="banner-t">
-              <b>테스트 모드</b>
-              <span>중계 서버에는 연결되지 않았습니다. 테스트 요청과 응답은 이 기기에만 기록되고, 동기화는 꺼집니다.</span>
+              <b>Test mode</b>
+              <span>Not connected to a relay server. Test requests and replies are recorded only on this device, and sync is off.</span>
             </div>
-            <button type="button" class="small" id="btnGoActivate">연결 설정으로</button>
+            <button type="button" class="small" id="btnGoActivate">Set up connection</button>
           </div>
 
           <div class="statline">
-            <div class="stat" data-k="pending"><b id="statPending">0</b><span>대기</span></div>
-            <div class="stat" data-k="done"><b id="statDone">0</b><span>완료</span></div>
-            <div class="stat"><b id="statTotal">0</b><span>전체</span></div>
+            <div class="stat" data-k="pending"><b id="statPending">0</b><span>Pending</span></div>
+            <div class="stat" data-k="done"><b id="statDone">0</b><span>Done</span></div>
+            <div class="stat"><b id="statTotal">0</b><span>Total</span></div>
           </div>
 
           <div class="actions">
-            <button type="button" id="btnTest">테스트 요청 넣기</button>
-            <button type="button" id="btnSync" class="primary">동기화</button>
+            <button type="button" id="btnTest">Add test request</button>
+            <button type="button" id="btnSync" class="primary">Sync</button>
           </div>
 
-          <a class="pickle-call" href="prompt:AI 커넥트로 들어온 새 요청 확인하고 처리해 줘">
+          <a class="pickle-call" href="prompt:Check and handle the new requests that came in through AI Connect">
             <span class="dot"></span>
             <span class="pc-text">
-              <b>피클에게 맡기기</b>
-              <em>tap → pending 요청 확인 · 응답 작성</em>
+              <b>Hand off to Pickle</b>
+              <em>tap → check pending · write replies</em>
             </span>
             <span class="arrow">→</span>
           </a>
 
           <div class="log" id="log"></div>
-          <p class="empty" id="emptyState" hidden>아직 메시지가 없습니다. ‘테스트 요청 넣기’로 흐름을 확인해 보세요.</p>
+          <p class="empty" id="emptyState" hidden>No messages yet. Try ‘Add test request’ to see the flow.</p>
         </section>
 
-        <!-- ── B. 연결 ───────────────────────────────────── -->
+        <!-- ── B. Connection ─────────────────────────────── -->
         <section class="panel" data-panel="conn" role="tabpanel" hidden>
-          <h2>연결</h2>
-          <p class="lede">지금 이 미니앱이 붙어 있는 중계 서버입니다. 설정을 바꾸려면 연결을 끊고 STEP 1에서 다시 시작합니다.</p>
+          <h2>Connection</h2>
+          <p class="lede">The relay server this mini app is connected to. To change settings, disconnect and start again from STEP 1.</p>
 
           <div class="concard">
-            <div class="crow"><span>상태</span><b id="cState">활성화됨</b></div>
-            <div class="crow"><span>방식</span><b id="cMode">월 구독 · 토큰 연결</b></div>
-            <div class="crow"><span>서버</span><b class="mono" id="cHost">—</b></div>
-            <div class="crow"><span>토큰</span><b id="cToken">저장됨</b></div>
-            <div class="crow"><span>마지막 동기화</span><b class="mono" id="cSync">—</b></div>
+            <div class="crow"><span>Status</span><b id="cState">Activated</b></div>
+            <div class="crow"><span>Type</span><b id="cMode">Subscription · token</b></div>
+            <div class="crow"><span>Server</span><b class="mono" id="cHost">—</b></div>
+            <div class="crow"><span>Token</span><b id="cToken">Saved</b></div>
+            <div class="crow"><span>Last sync</span><b class="mono" id="cSync">—</b></div>
           </div>
 
           <div class="actions">
-            <button type="button" id="btnPingNow">연결 확인</button>
-            <button type="button" id="btnDisconnect2" class="danger">연결 끊기</button>
+            <button type="button" id="btnPingNow">Check connection</button>
+            <button type="button" id="btnDisconnect2" class="danger">Disconnect</button>
           </div>
 
           <div class="checks" id="checksConn" hidden></div>
 
           <div class="endpoints">
-            <div class="ep-head">이 설정으로 호출하는 주소</div>
+            <div class="ep-head">Endpoints called with these settings</div>
             <code class="ep mono" id="epInbox">GET  https://your-relay.example/api/pickle/inbox</code>
             <code class="ep mono" id="epReply">POST https://your-relay.example/api/pickle/reply</code>
             <code class="ep mono" id="epHealth">GET  https://your-relay.example/health</code>
           </div>
         </section>
 
-        <!-- ── C. 프로토콜 가이드 ─────────────────────────── -->
+        <!-- ── C. Protocol guide ──────────────────────────── -->
         <section class="panel" data-panel="proto" role="tabpanel" hidden>
-          <h2>중계 서버에 붙일 인박스 규격</h2>
+          <h2>Inbox spec for your relay server</h2>
           <p class="lede">
-            외부 데스크탑·LLM 앱의 중계 서버(Cloudflare Worker 등)에 아래 세 주소만 더하면 피클이 붙습니다.
-            앱 쪽 WebSocket 채널은 그대로 두고, HTTP 큐만 옆에 놓는 방식입니다.
-            <b>연결 키는 인증 토큰 하나</b>입니다. 토큰이 곧 큐의 이름이 되므로 방 ID를 따로 주고받지 않습니다.
+            Add the three endpoints below to the relay server (e.g. a Cloudflare Worker) of an external desktop or LLM app, and Pickle can connect.
+            The app's WebSocket channel stays as is; you only add an HTTP queue next to it.
+            <b>The auth token is the only connection key.</b> The token doubles as the queue name, so there is no separate room ID to exchange.
           </p>
 
           <article class="spec">
             <div class="spec-head">
               <span class="method get">GET</span>
               <code class="spec-path">/health</code>
-              <button class="copy" type="button" data-target="p-health">복사</button>
+              <button class="copy" type="button" data-target="p-health">Copy</button>
             </div>
-            <p class="spec-note">활성화할 때 가장 먼저 두드리는 주소. 200이면 살아 있는 것.</p>
+            <p class="spec-note">The first endpoint hit during activation. A 200 means it is alive.</p>
             <pre id="p-health">{
   "ok": true,
   "service": "relay",
@@ -258,11 +258,11 @@
             <div class="spec-head">
               <span class="method get">GET</span>
               <code class="spec-path">/api/pickle/inbox</code>
-              <button class="copy" type="button" data-target="p-inbox">복사</button>
+              <button class="copy" type="button" data-target="p-inbox">Copy</button>
             </div>
             <p class="spec-note">
-              피클이 새 요청을 가져가는 곳. <code>Authorization: Bearer &lt;token&gt;</code> 하나로 사용자를 찾으므로
-              쿼리 파라미터가 없습니다. 대기 중인 항목을 그대로 돌려주고, 응답이 달린 항목은 빼면 됩니다.
+              Where Pickle fetches new requests. The user is identified by <code>Authorization: Bearer &lt;token&gt;</code> alone, so
+              there are no query parameters. Return pending items as they are and leave out the ones that have a reply.
             </p>
             <pre id="p-inbox">GET /api/pickle/inbox
 Authorization: Bearer app_xxxxxxxxxxxxxxxx
@@ -272,8 +272,8 @@ Authorization: Bearer app_xxxxxxxxxxxxxxxx
     {
       "id": "m_7f3a91",
       "from": "app",
-      "title": "빌드 스크립트 검토",
-      "text": "releases/mac-arm64 서명 스크립트를 고쳤어. npm run dist 전에 봐 줘.",
+      "title": "Review build script",
+      "text": "I fixed the releases/mac-arm64 signing script. Take a look before npm run dist.",
       "at": "2026-12-06T09:41:00+09:00"
     }
   ]
@@ -284,10 +284,10 @@ Authorization: Bearer app_xxxxxxxxxxxxxxxx
             <div class="spec-head">
               <span class="method post">POST</span>
               <code class="spec-path">/api/pickle/reply</code>
-              <button class="copy" type="button" data-target="p-reply">복사</button>
+              <button class="copy" type="button" data-target="p-reply">Copy</button>
             </div>
             <p class="spec-note">
-              피클의 답을 앱으로 되돌려 보냅니다. 릴레이는 이 항목을 외부 앱의 WebSocket으로 밀어 넣고 큐에서 지웁니다.
+              Sends Pickle's reply back to the app. The relay pushes the item to the external app's WebSocket and removes it from the queue.
             </p>
             <pre id="p-reply">POST /api/pickle/reply
 Content-Type: application/json
@@ -295,7 +295,7 @@ Authorization: Bearer app_xxxxxxxxxxxxxxxx
 
 {
   "id": "m_7f3a91",
-  "text": "서명 스크립트는 통과. 다만 notarize 단계가 네트워크 타임아웃에 약해.",
+  "text": "The signing script passes. The notarize step is fragile on network timeouts, though.",
   "at": "2026-12-06T09:48:00+09:00"
 }
 
@@ -305,11 +305,11 @@ Authorization: Bearer app_xxxxxxxxxxxxxxxx
           <article class="spec">
             <div class="spec-head">
               <span class="method post">JS</span>
-              <code class="spec-path">Worker 라우트 스케치</code>
-              <button class="copy" type="button" data-target="p-worker">복사</button>
+              <code class="spec-path">Worker route sketch</code>
+              <button class="copy" type="button" data-target="p-worker">Copy</button>
             </div>
-            <p class="spec-note">토큰 하나가 큐 하나. Durable Object 이름을 토큰에서 만들면 방을 따로 관리하지 않아도 됩니다.</p>
-            <pre id="p-worker">// relay/src/pickle.js — 피클용 HTTP 인박스 (스케치)
+            <p class="spec-note">One token, one queue. Derive the Durable Object name from the token and there are no rooms to manage.</p>
+            <pre id="p-worker">// relay/src/pickle.js — HTTP inbox for Pickle (sketch)
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -318,7 +318,7 @@ export default {
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return new Response("unauthorized", { status: 401 });
 
-    // 토큰 하나가 큐 하나: 같은 토큰을 쓰는 앱과 피클만 같은 큐를 본다.
+    // One token, one queue: only the app and Pickle sharing a token see the same queue.
     const stub = env.QUEUES.get(env.QUEUES.idFromName(token));
 
     if (url.pathname === "/api/pickle/inbox" && req.method === "GET")
@@ -330,25 +330,25 @@ export default {
   }
 };
 
-// Queue: 외부 앱의 WebSocket 메시지를 pending 큐에 쌓고
-// GET /inbox 로 내보낸 뒤, POST /reply 는 앱 소켓으로 밀어 넣고 큐에서 뺀다.</pre>
+// Queue: stacks the external app's WebSocket messages in a pending queue,
+// serves them on GET /inbox; POST /reply pushes to the app socket and dequeues.</pre>
           </article>
 
-          <a class="pickle-call" href="prompt:내 Cloudflare 계정으로 AI 커넥트용 중계 서버 만들어서 URL 연결해 줘">
+          <a class="pickle-call" href="prompt:Build an AI Connect relay server on my Cloudflare account and connect its URL">
             <span class="dot"></span>
             <span class="pc-text">
-              <b>이 규격으로 서버 만들어 달라고 하기</b>
-              <em>Cloudflare Worker · 내 계정에 배포 · URL 연결까지</em>
+              <b>Ask Pickle to build a server to this spec</b>
+              <em>Cloudflare Worker · your account · URL linked</em>
             </span>
             <span class="arrow">→</span>
           </a>
 
           <div class="notes">
             <ul>
-              <li>피클은 백엔드가 불릴 때만 깨어납니다. 그래서 대화는 <b>비동기</b>이고, 응답은 보통 몇 분 늦습니다.</li>
-              <li>외부 앱의 종단간 암호화(AES-GCM)는 그대로 둡니다. 피클은 복호화할 수 없으니, <b>피클용 큐</b>를 따로 하나 파서 서명 안 된 평문으로 주고받는 쪽이 단순합니다.</li>
-              <li>토큰 없이 열면 누구나 읽습니다. <code>Authorization: Bearer</code> 검사를 꼭 넣으세요.</li>
-              <li>인박스가 <code>pending</code>을 돌려줄 때 <code>at</code>을 함께 주면 피클이 중복 수신을 걸러냅니다(같은 <code>id</code>는 한 번만 처리).</li>
+              <li>Pickle only wakes up when its backend is called, so conversations are <b>asynchronous</b> and replies usually arrive a few minutes later.</li>
+              <li>Leave the external app's end-to-end encryption (AES-GCM) as is. Pickle cannot decrypt it, so it is simpler to set up a separate <b>queue for Pickle</b> and exchange unsigned plain text.</li>
+              <li>Without a token, anyone can read it. Always check <code>Authorization: Bearer</code>.</li>
+              <li>When the inbox returns <code>pending</code> items, include <code>at</code> so Pickle can filter out duplicates (each <code>id</code> is handled once).</li>
             </ul>
           </div>
         </section>

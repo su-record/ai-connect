@@ -1,5 +1,5 @@
 /**
- * 피클 쪽 문(인박스·답장)과 외부 AI 쪽 문(요청·상태·목록).
+ * Pickle-side endpoints (inbox, reply) and external-AI endpoints (ask, status, list).
  */
 
 import { MAX_TEXT } from "./queue.js";
@@ -22,8 +22,8 @@ export async function handleReply(request, env, queue) {
   const body = await readJson(request);
   const id = str(body.id || body.message_id);
   const text = str(body.text || body.reply || body.answer);
-  if (!id) return json({ ok: false, error: "missing_id", detail: "id 가 필요합니다." }, 400);
-  if (!text) return json({ ok: false, error: "missing_text", detail: "text(또는 reply) 가 필요합니다." }, 400);
+  if (!id) return json({ ok: false, error: "missing_id", detail: "id is required." }, 400);
+  if (!text) return json({ ok: false, error: "missing_text", detail: "text (or reply) is required." }, 400);
 
   const { status: code, data } = await queueRpc(env, queue, "reply", {
     id,
@@ -31,7 +31,7 @@ export async function handleReply(request, env, queue) {
     at: str(body.at) || new Date().toISOString(),
   });
   if (code === 404) {
-    return json({ ok: false, error: "message_not_found", detail: `id ${id} 메시지가 없습니다.` }, 404);
+    return json({ ok: false, error: "message_not_found", detail: `No message with id ${id}.` }, 404);
   }
   return json({ ok: true, id, status: "answered", message: data.message });
 }
@@ -41,7 +41,7 @@ export async function handleAsk(request, env, queue, url) {
   const text = str(body.text || body.prompt || body.message || body.body || body.content);
   if (!text) {
     return json(
-      { ok: false, error: "missing_text", detail: "text(또는 prompt/message) 가 필요합니다." },
+      { ok: false, error: "missing_text", detail: "text (or prompt/message) is required." },
       400,
     );
   }
@@ -61,7 +61,7 @@ export async function handleAsk(request, env, queue, url) {
         method: "GET",
         url: `${url.origin}/api/status?id=${encodeURIComponent(message.id)}`,
       },
-      hint: "피클은 비동기로 답합니다. 몇 분 뒤 status 로 확인하세요.",
+      hint: "Pickle replies asynchronously. Check status in a few minutes.",
     },
     202,
   );
@@ -74,7 +74,7 @@ export async function handleStatus(env, queue, id, origin) {
   }
   const { status, data } = await queueRpc(env, queue, "status", { id });
   if (status === 404) {
-    return json({ ok: false, error: "message_not_found", id, detail: `id ${id} 메시지가 없습니다.` }, 404);
+    return json({ ok: false, error: "message_not_found", id, detail: `No message with id ${id}.` }, 404);
   }
   const message = data.message;
   return json({

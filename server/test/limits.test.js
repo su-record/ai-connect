@@ -1,10 +1,10 @@
 /**
- * 상한·복구 시험 — `node --test test/limits.test.js`
+ * Limit and recovery tests — `node --test test/limits.test.js`
  *
- *  · 답을 기다리는 요청이 200건이면 새 요청은 429, MCP 는 오류 결과
- *  · 깨진 큐 파일은 덮어쓰지 않고 옆으로 옮겨 남긴다
- *  · 깨진 퍼센트 인코딩은 500 이 아니라 400
- *  · 답장은 8000자에서 자른다
+ *  · with 200 pending requests, new requests get 429 and MCP gets an error result
+ *  · a broken queue file is moved aside, not overwritten
+ *  · malformed percent-encoding is 400, not 500
+ *  · replies are cut at 8000 characters
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -37,51 +37,51 @@ async function withRelay(fn) {
   }
 }
 
-test("대기 요청이 200건이면 새 요청은 429, MCP 는 오류 결과", async () => {
+test("with 200 pending requests, new requests get 429 and MCP gets an error result", async () => {
   await withRelay(async ({ call }) => {
     for (let i = 0; i < 200; i += 1) {
-      const res = await call("/api/ask", { method: "POST", body: { text: "요청 " + i } });
+      const res = await call("/api/ask", { method: "POST", body: { text: "request " + i } });
       assert.equal(res.status, 202);
     }
-    const full = await call("/api/ask", { method: "POST", body: { text: "넘침" } });
+    const full = await call("/api/ask", { method: "POST", body: { text: "overflow" } });
     assert.equal(full.status, 429);
     assert.equal(full.data.error, "queue_full");
 
     const viaMcp = await call("/mcp", {
       method: "POST",
-      body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask_pickle", arguments: { text: "넘침" } } },
+      body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask_pickle", arguments: { text: "overflow" } } },
     });
     assert.equal(viaMcp.data.result.isError, true);
   });
 });
 
-test("깨진 큐 파일은 옆으로 옮겨 남기고 빈 큐로 이어 간다", async () => {
+test("a broken queue file is moved aside and an empty queue takes over", async () => {
   await withRelay(async ({ call, dataDir }) => {
     const dir = path.join(dataDir, "queues");
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, "personal.json"), '{"messages":[{"id":"m_lost"', "utf8");
 
-    const asked = await call("/api/ask", { method: "POST", body: { text: "새 요청" } });
+    const asked = await call("/api/ask", { method: "POST", body: { text: "new request" } });
     assert.equal(asked.status, 202);
 
     const files = await fs.readdir(dir);
     const broken = files.filter((f) => f.startsWith("personal.json.broken-"));
-    assert.equal(broken.length, 1, `남은 파일: ${files.join(", ")}`);
+    assert.equal(broken.length, 1, `files left: ${files.join(", ")}`);
     assert.match(await fs.readFile(path.join(dir, broken[0]), "utf8"), /m_lost/);
   });
 });
 
-test("깨진 퍼센트 인코딩은 400", async () => {
+test("malformed percent-encoding is 400", async () => {
   await withRelay(async ({ call }) => {
     const res = await call("/api/ask/%E0");
     assert.equal(res.status, 400);
   });
 });
 
-test("답장은 8000자에서 자른다", async () => {
+test("replies are cut at 8000 characters", async () => {
   await withRelay(async ({ call }) => {
-    const asked = await call("/api/ask", { method: "POST", body: { text: "질문" } });
-    await call("/api/pickle/reply", { method: "POST", body: { id: asked.data.id, text: "가".repeat(9000) } });
+    const asked = await call("/api/ask", { method: "POST", body: { text: "question" } });
+    await call("/api/pickle/reply", { method: "POST", body: { id: asked.data.id, text: "é".repeat(9000) } });
     const status = await call(`/api/status?id=${asked.data.id}`);
     assert.equal(status.data.reply.length, 8000);
   });

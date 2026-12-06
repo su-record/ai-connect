@@ -1,12 +1,12 @@
-"""미니앱(app.py) ↔ 이 Node 중계 서버 왕복 스모크 테스트.
+"""Round-trip smoke test: mini app (app.py) ↔ this Node relay server.
 
-`server/test/server.test.js` 가 띄운 서버 주소를 받아서, `mini-app/app.py` 를
-Flask 테스트 클라이언트로 실제 실행하고 활성화 → 동기화 → 답장까지 진짜 HTTP 로
-확인합니다.
+Takes the server address started by `server/test/server.test.js`, runs
+`mini-app/app.py` for real with the Flask test client, and checks
+activation → sync → reply over real HTTP.
 
     python3 server/test/app_compat.py http://127.0.0.1:8787
 
-필요: python3, flask, requests
+Requires: python3, flask, requests
 """
 
 import importlib.util
@@ -33,7 +33,7 @@ def http_json(url, method="GET", payload=None):
 def load_app(data_dir):
     os.environ["DATA_DIR"] = data_dir
     os.environ.pop("STATE_FILE", None)
-    # 앱 코드는 mini-app/pickle_connect 패키지에 있다. 설정(DATA_DIR)을 새로 읽도록 앞서 불러온 것을 지운다.
+    # The app code lives in the mini-app/pickle_connect package. Drop already loaded modules so settings (DATA_DIR) are read again.
     for name in [n for n in sys.modules if n == "pickle_connect" or n.startswith("pickle_connect.")]:
         del sys.modules[name]
     spec = importlib.util.spec_from_file_location("pickle_connect_app", REPO_ROOT / "mini-app" / "app.py")
@@ -44,7 +44,7 @@ def load_app(data_dir):
 
 def main():
     if len(sys.argv) < 2:
-        print("사용법: python3 server/test/app_compat.py <중계 서버 주소>")
+        print("usage: python3 server/test/app_compat.py <relay server URL>")
         return 2
     base = sys.argv[1].rstrip("/")
     checks = []
@@ -57,10 +57,10 @@ def main():
     with tempfile.TemporaryDirectory() as data_dir:
         app_module = load_app(data_dir)
         client = app_module.app.test_client()
-        # 토큰 발급 페이지 확인 코드는 pickle_connect.relay 에 있다. 바꿔치기는 그 모듈에 한다.
+        # The token page check lives in pickle_connect.relay, so patch that module.
         relay = sys.modules["pickle_connect.relay"]
 
-        # 0) 발급 페이지 상태 확인 — 네트워크 없이 응답 코드별 판단 규칙만 본다.
+        # 0) Token page status — check only the per-status-code rules, without the network.
         class _Resp:
             def __init__(self, code):
                 self.status_code = code
@@ -71,7 +71,7 @@ def main():
             relay.TOKEN_ISSUE_ENABLED = False
             status_body = client.get("/api/hosted-status").get_json()
             check(
-                "/api/hosted-status 기본 응답 모양",
+                "/api/hosted-status default response shape",
                 isinstance(status_body.get("subscribe_open"), bool) and bool(status_body.get("url")),
                 str(status_body)[:200],
             )
@@ -89,49 +89,49 @@ def main():
             relay.TOKEN_ISSUE_ENABLED = original_enabled
             relay._issue_probe.update(at=0.0, open=False)
 
-        # 1) 미니앱이 중계 서버에 연결(활성화)한다 — app.py 의 run_checks 가 실제 /health 와 인박스를 부른다.
+        # 1) The mini app connects to (activates on) the relay server — app.py's run_checks calls the real /health and inbox.
         res = client.post("/api/activate", json={"relay_url": base, "mode": "byos"})
         body = res.get_json()
         check(
-            "app.py /api/activate 통과",
+            "app.py /api/activate passes",
             body.get("activated") is True and body.get("reachable") is True,
             str(body)[:300],
         )
 
-        # 2) 외부 AI 가 피클에게 요청을 넣는다 (POST /api/ask).
-        status, asked = http_json(base + "/api/ask", "POST", {"text": "내일 일정 정리해 줘", "title": "일정"})
+        # 2) An external AI sends Pickle a request (POST /api/ask).
+        status, asked = http_json(base + "/api/ask", "POST", {"text": "Summarize the schedule for tomorrow", "title": "Schedule"})
         check("/api/ask 202 + id", status == 202 and asked.get("id"), str(asked)[:200])
         mid = asked.get("id")
 
-        # 3) 미니앱이 동기화해서 그 요청을 자기 DB 로 가져온다.
+        # 3) The mini app syncs and pulls that request into its own DB.
         sync = client.post("/api/sync", json={}).get_json()
         check("app.py /api/sync ok", sync.get("ok") is True, str(sync)[:300])
-        check("새 요청 1건 반영", sync.get("added") == 1, f"added={sync.get('added')}")
+        check("1 new request added", sync.get("added") == 1, f"added={sync.get('added')}")
 
         loaded = client.get("/api/load").get_json()
         message = next((m for m in loaded.get("messages", []) if m["id"] == mid), None)
-        check("미니앱 DB 에 id 저장", message is not None)
+        check("id saved in mini app DB", message is not None)
         if message:
-            check("본문 일치", message["body"] == "내일 일정 정리해 줘", message["body"])
-            check("제목 일치", message["title"] == "일정", message.get("title", ""))
+            check("body matches", message["body"] == "Summarize the schedule for tomorrow", message["body"])
+            check("title matches", message["title"] == "Schedule", message.get("title", ""))
             check("source=relay", message["source"] == "relay", message.get("source", ""))
             check("status=pending", message["status"] == "pending", message.get("status", ""))
 
-        # 4) 미니앱이 답장을 쓴다 → app.py 가 POST /api/pickle/reply.
-        replied = client.post("/api/reply", json={"id": mid, "text": "내일 10시 미팅 하나야."}).get_json()
-        check("app.py /api/reply 전송", replied.get("delivered") is True, str(replied)[:300])
+        # 4) The mini app writes a reply → app.py POSTs /api/pickle/reply.
+        replied = client.post("/api/reply", json={"id": mid, "text": "One meeting at 10 tomorrow."}).get_json()
+        check("app.py /api/reply delivered", replied.get("delivered") is True, str(replied)[:300])
         check("status=done", replied.get("status") == "done", str(replied.get("status")))
 
-        # 5) 외부 AI 가 답을 조회한다.
+        # 5) The external AI looks up the reply.
         status, checked = http_json(base + f"/api/status?id={mid}")
         check("/api/status answered", checked.get("status") == "answered", str(checked)[:300])
-        check("답장 내용 일치", checked.get("reply") == "내일 10시 미팅 하나야.", str(checked.get("reply"))[:120])
+        check("reply text matches", checked.get("reply") == "One meeting at 10 tomorrow.", str(checked.get("reply"))[:120])
 
-        # 6) 답한 요청은 다음 동기화에서 다시 들어오지 않는다.
+        # 6) An answered request does not come back on the next sync.
         sync2 = client.post("/api/sync", json={}).get_json()
-        check("재동기화 added=0", sync2.get("added") == 0, f"added={sync2.get('added')}")
+        check("re-sync added=0", sync2.get("added") == 0, f"added={sync2.get('added')}")
 
-        # 7) MCP 로 같은 큐에 요청을 넣고, 미니앱이 그것도 동기화한다.
+        # 7) Put a request into the same queue via MCP; the mini app syncs that too.
         status, mcp = http_json(
             base + "/mcp",
             "POST",
@@ -139,21 +139,21 @@ def main():
                 "jsonrpc": "2.0",
                 "id": 1,
                 "method": "tools/call",
-                "params": {"name": "ask_pickle", "arguments": {"text": "MCP 쪽 요청"}},
+                "params": {"name": "ask_pickle", "arguments": {"text": "Request via MCP"}},
             },
         )
         mcp_id = (mcp.get("result", {}).get("structuredContent") or {}).get("id")
         check("MCP ask_pickle id", bool(mcp_id), str(mcp)[:300])
         sync3 = client.post("/api/sync", json={}).get_json()
-        check("MCP 요청도 동기화", sync3.get("added") == 1, f"added={sync3.get('added')}")
+        check("MCP request synced too", sync3.get("added") == 1, f"added={sync3.get('added')}")
         check(
-            "같은 큐 공유",
+            "same queue shared",
             any(m["id"] == mcp_id for m in client.get("/api/load").get_json().get("messages", [])),
         )
 
     failed = [name for name, ok, _ in checks if not ok]
     print()
-    print(f"{len(checks) - len(failed)}/{len(checks)} 통과")
+    print(f"{len(checks) - len(failed)}/{len(checks)} passed")
     return 1 if failed else 0
 
 

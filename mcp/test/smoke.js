@@ -1,8 +1,8 @@
 /**
- * stdio MCP 스모크 테스트 — `node test/smoke.js`
+ * stdio MCP smoke test — `node test/smoke.js`
  *
- * 가짜 중계 서버를 띄우고, mcp/index.js 를 실제로 자식 프로세스로 실행해
- * initialize · tools/list · tools/call(ask_pickle/check_pickle_reply/list) 를 확인합니다.
+ * Starts a fake relay server, runs mcp/index.js as a real child process,
+ * and checks initialize · tools/list · tools/call (ask_pickle/check_pickle_reply/list).
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -29,7 +29,7 @@ function startRelay() {
       const body = JSON.parse(Buffer.concat(chunks).toString("utf-8"));
       const message = {
         id: "m_test000001",
-        title: body.title || "앱 요청",
+        title: body.title || "App request",
         text: body.text,
         status: "pending",
         at: new Date().toISOString(),
@@ -109,23 +109,23 @@ test("stdio MCP — initialize, tools/list, tools/call", async () => {
 
     const asked = await request("tools/call", {
       name: "ask_pickle",
-      arguments: { text: "내일 일정 정리해 줘", title: "일정" },
+      arguments: { text: "Summarize tomorrow's schedule", title: "Schedule" },
     });
     assert.equal(asked.result.isError, false);
     assert.equal(asked.result.structuredContent.id, "m_test000001");
     assert.equal(asked.result.structuredContent.status, "pending");
-    assert.equal(messages[0].text, "내일 일정 정리해 줘");
+    assert.equal(messages[0].text, "Summarize tomorrow's schedule");
 
-    // 피클이 답한 상황
+    // Pickle has replied
     messages[0].status = "answered";
-    messages[0].reply = "내일 10시 미팅 하나야.";
+    messages[0].reply = "One meeting at 10 tomorrow.";
 
     const checked = await request("tools/call", {
       name: "check_pickle_reply",
       arguments: { id: "m_test000001" },
     });
     assert.equal(checked.result.structuredContent.status, "answered");
-    assert.match(checked.result.content[0].text, /10시 미팅/);
+    assert.match(checked.result.content[0].text, /meeting at 10/);
 
     const listed = await request("tools/call", {
       name: "list_pickle_messages",
@@ -137,7 +137,7 @@ test("stdio MCP — initialize, tools/list, tools/call", async () => {
       name: "check_pickle_reply",
       arguments: { id: "m_nope" },
     });
-    assert.equal(missing.result.isError, true, "없는 id 는 isError 결과");
+    assert.equal(missing.result.isError, true, "unknown id gives an isError result");
   } finally {
     child.stdin.end();
     child.kill();
@@ -145,7 +145,7 @@ test("stdio MCP — initialize, tools/list, tools/call", async () => {
   }
 });
 
-test("stdio MCP — 모르는 메서드는 JSON-RPC 오류", async () => {
+test("stdio MCP — unknown method is a JSON-RPC error", async () => {
   const { server, port } = await startRelay();
   const { child, request } = startMcp(port);
   try {

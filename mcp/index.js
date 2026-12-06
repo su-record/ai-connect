@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * AI 커넥트 — 로컬 stdio MCP 서버
+ * AI Connect — local stdio MCP server
  *
- * 중계 서버(worker/)에 붙어서 피클에게 요청을 넣고 답을 확인하는 세 도구를
- * 로컬 MCP 클라이언트(Claude Code·Claude Desktop·Codex CLI·Cursor 등)에 제공합니다.
- * 외부 의존성 없음 — Node 18+ 의 내장 fetch 만 씁니다.
+ * Connects to the relay server (worker/) and gives local MCP clients (Claude Code, Claude Desktop,
+ * Codex CLI, Cursor, etc.) three tools for sending requests to Pickle and checking replies.
+ * No external dependencies — uses only Node 18+'s built-in fetch.
  *
- * 환경변수
- *   PICKLE_RELAY_URL     중계 서버 주소 (필수. 예: https://my-relay.workers.dev)
- *   PICKLE_RELAY_TOKEN   서버에 토큰을 걸었다면 그 토큰 (선택)
- *   PICKLE_RELAY_TIMEOUT 요청 타임아웃 ms (선택, 기본 15000)
+ * Environment variables
+ *   PICKLE_RELAY_URL     relay server URL (required, e.g. https://my-relay.workers.dev)
+ *   PICKLE_RELAY_TOKEN   the token, if the server requires one (optional)
+ *   PICKLE_RELAY_TIMEOUT request timeout in ms (optional, default 15000)
  */
 
 import readline from "node:readline";
@@ -23,7 +23,7 @@ const RELAY_TOKEN = (process.env.PICKLE_RELAY_TOKEN || "").trim();
 const TIMEOUT = Number(process.env.PICKLE_RELAY_TIMEOUT || 15000) || 15000;
 
 function log(...args) {
-  // stdout 은 JSON-RPC 전용. 로그는 반드시 stderr.
+  // stdout is for JSON-RPC only. Logs must go to stderr.
   process.stderr.write(args.join(" ") + "\n");
 }
 
@@ -35,7 +35,7 @@ function headers() {
 
 async function relay(path, { method = "GET", body } = {}) {
   if (!RELAY_URL) {
-    throw new Error("PICKLE_RELAY_URL 이 설정되지 않았습니다. 중계 서버 주소를 환경변수로 넣어 주세요.");
+    throw new Error("PICKLE_RELAY_URL is not set. Provide the relay server URL as an environment variable.");
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT);
@@ -58,11 +58,11 @@ async function relay(path, { method = "GET", body } = {}) {
     }
     if (!response.ok) {
       const detail = (data && (data.detail || data.error)) || `HTTP ${response.status}`;
-      throw new Error(`중계 서버 응답 ${response.status}: ${detail}`);
+      throw new Error(`Relay server responded ${response.status}: ${detail}`);
     }
     return data;
   } catch (err) {
-    if (err && err.name === "AbortError") throw new Error(`중계 서버 응답 시간 초과 (${TIMEOUT}ms)`);
+    if (err && err.name === "AbortError") throw new Error(`Relay server timed out (${TIMEOUT}ms)`);
     throw err;
   } finally {
     clearTimeout(timer);
@@ -72,18 +72,18 @@ async function relay(path, { method = "GET", body } = {}) {
 const TOOLS = [
   {
     name: "ask_pickle",
-    title: "피클에게 요청 보내기",
+    title: "Send a request to Pickle",
     description:
-      "사용자의 피클(개인 AI 비서)에게 비동기 요청을 보내고 메시지 id를 받습니다. " +
-      "피클은 즉시 답하지 않고 보통 몇 분 뒤에 답합니다. 받은 id로 check_pickle_reply를 불러 답을 확인하세요.",
+      "Sends an asynchronous request to the user's Pickle (personal AI assistant) and returns a message id. " +
+      "Pickle does not reply right away; it usually replies within a few minutes. Call check_pickle_reply with the id to get the reply.",
     inputSchema: {
       type: "object",
       properties: {
-        text: { type: "string", description: "피클에게 전달할 요청 내용" },
-        title: { type: "string", description: "목록에 보일 짧은 제목(선택)" },
+        text: { type: "string", description: "The request to pass to Pickle" },
+        title: { type: "string", description: "Short title shown in the list (optional)" },
         wait_seconds: {
           type: "number",
-          description: "답이 올 때까지 기다릴 초(0~25). 0이면 바로 id만 돌려줍니다.",
+          description: "Seconds to wait for a reply (0-25). 0 returns just the id right away.",
           minimum: 0,
           maximum: 25,
           default: 0,
@@ -96,14 +96,14 @@ const TOOLS = [
   },
   {
     name: "check_pickle_reply",
-    title: "피클 답장 확인",
+    title: "Check Pickle's reply",
     description:
-      "ask_pickle로 보낸 메시지 id의 상태와 답장을 확인합니다. wait_seconds를 주면 그 시간 동안 답을 기다립니다(최대 25초).",
+      "Checks the status and reply for a message id sent with ask_pickle. With wait_seconds, waits that long for a reply (up to 25 seconds).",
     inputSchema: {
       type: "object",
       properties: {
-        id: { type: "string", description: "ask_pickle이 돌려준 메시지 id (예: m_7f3a91ab)" },
-        wait_seconds: { type: "number", description: "답이 올 때까지 기다릴 초(0~25).", minimum: 0, maximum: 25, default: 0 },
+        id: { type: "string", description: "Message id returned by ask_pickle (e.g. m_7f3a91ab)" },
+        wait_seconds: { type: "number", description: "Seconds to wait for a reply (0-25).", minimum: 0, maximum: 25, default: 0 },
       },
       required: ["id"],
       additionalProperties: false,
@@ -112,13 +112,13 @@ const TOOLS = [
   },
   {
     name: "list_pickle_messages",
-    title: "피클 메시지 목록",
-    description: "이 중계 서버 큐에 있는 요청과 답장 목록을 최근 순으로 봅니다.",
+    title: "List Pickle messages",
+    description: "Lists requests and replies in this relay server's queue, newest first.",
     inputSchema: {
       type: "object",
       properties: {
-        status: { type: "string", enum: ["all", "pending", "answered"], description: "가져올 상태", default: "all" },
-        limit: { type: "number", description: "최대 개수(1~100, 기본 20)", minimum: 1, maximum: 100, default: 20 },
+        status: { type: "string", enum: ["all", "pending", "answered"], description: "Status to fetch", default: "all" },
+        limit: { type: "number", description: "Max count (1-100, default 20)", minimum: 1, maximum: 100, default: 20 },
       },
       additionalProperties: false,
     },
@@ -161,7 +161,7 @@ function errorResult(text) {
 async function callTool(name, args = {}) {
   if (name === "ask_pickle") {
     const text = String(args.text || "").trim();
-    if (!text) return errorResult("text 가 필요합니다.");
+    if (!text) return errorResult("text is required.");
     const data = await relay("/api/ask", {
       method: "POST",
       body: { text: text.slice(0, 8000), title: String(args.title || "").slice(0, 120) },
@@ -171,22 +171,22 @@ async function callTool(name, args = {}) {
     if (wait) message = (await waitForReply(message.id, wait)) || message;
     return textResult(
       message.status === "answered"
-        ? `요청을 피클에게 넘겼습니다. (id: ${message.id})\n\n피클의 답장:\n${message.reply}`
-        : `요청을 피클에게 넘겼습니다. (id: ${message.id})\n\n피클은 아직 답하지 않았습니다. check_pickle_reply 로 id 를 다시 확인하세요.`,
+        ? `Request sent to Pickle. (id: ${message.id})\n\nPickle's reply:\n${message.reply}`
+        : `Request sent to Pickle. (id: ${message.id})\n\nPickle has not replied yet. Check the id again with check_pickle_reply.`,
       { id: message.id, status: message.status, reply: message.reply || null },
     );
   }
 
   if (name === "check_pickle_reply") {
     const id = String(args.id || "").trim();
-    if (!id) return errorResult("id 가 필요합니다.");
+    if (!id) return errorResult("id is required.");
     let data = await relay(`/api/status?id=${encodeURIComponent(id)}`);
     const wait = clampSeconds(args.wait_seconds);
     if (wait && data.status === "pending") data = (await waitForReply(id, wait)) || data;
     return textResult(
       data.status === "answered"
-        ? `피클의 답장:\n${data.reply}`
-        : "아직 답이 없습니다. 피클이 답하면 이 id 로 다시 확인할 수 있습니다.",
+        ? `Pickle's reply:\n${data.reply}`
+        : "No reply yet. Once Pickle replies, check again with this id.",
       {
         id: data.id,
         status: data.status,
@@ -220,7 +220,7 @@ async function callTool(name, args = {}) {
               (m.reply ? `\n    ↳ ${String(m.reply).slice(0, 160)}` : ""),
           )
           .join("\n")
-      : "큐에 메시지가 없습니다.";
+      : "The queue has no messages.";
     return textResult(text, { count: messages.length, messages });
   }
 
@@ -236,7 +236,7 @@ async function handle(message) {
   const params = message.params || {};
   const isNotification = !Object.prototype.hasOwnProperty.call(message, "id");
 
-  if (isNotification) return null; // 알림에는 응답하지 않는다.
+  if (isNotification) return null; // Notifications get no response.
 
   const id = message.id;
 
@@ -250,10 +250,10 @@ async function handle(message) {
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: "ai-connect", title: "AI Connect", version: VERSION },
           instructions:
-            "사용자의 피클(개인 AI 비서)에게 비동기로 요청을 보내는 도구입니다. " +
-            "ask_pickle 로 보내면 id 를 돌려주고, 피클의 답은 보통 몇 분 뒤에 옵니다. " +
-            "check_pickle_reply 로 답을 확인하고, list_pickle_messages 로 최근 요청·답을 봅니다. " +
-            "답이 아직 없으면 사용자에게 '피클이 아직 답하지 않았다'고 사실대로 말하세요.",
+            "Tools for sending asynchronous requests to the user's Pickle (personal AI assistant). " +
+            "ask_pickle returns an id, and Pickle usually replies a few minutes later. " +
+            "Use check_pickle_reply to check the reply, and list_pickle_messages to see recent requests and replies. " +
+            "If there is no reply yet, tell the user plainly that Pickle has not replied yet.",
         },
       };
     }
@@ -270,7 +270,7 @@ async function handle(message) {
     if (err && err.code === -32602) {
       return { jsonrpc: "2.0", id, error: { code: -32602, message: err.message } };
     }
-    // 도구 실행 실패는 프로토콜 오류가 아니라 도구 결과(isError)로 돌려준다.
+    // Tool failures are returned as tool results (isError), not protocol errors.
     if (method === "tools/call") {
       return { jsonrpc: "2.0", id, result: errorResult(String((err && err.message) || err)) };
     }
@@ -288,11 +288,11 @@ function main() {
       [
         "ai-connect MCP (stdio)",
         "",
-        "환경변수:",
-        "  PICKLE_RELAY_URL     중계 서버 주소 (필수)",
-        "  PICKLE_RELAY_TOKEN   인증 토큰 (서버에 토큰을 걸었을 때)",
+        "Environment variables:",
+        "  PICKLE_RELAY_URL     relay server URL (required)",
+        "  PICKLE_RELAY_TOKEN   auth token (when the server requires one)",
         "",
-        "예) PICKLE_RELAY_URL=https://my-relay.workers.dev node mcp/index.js",
+        "Example: PICKLE_RELAY_URL=https://my-relay.workers.dev node mcp/index.js",
         "",
       ].join("\n"),
     );
@@ -316,7 +316,7 @@ function main() {
       send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
       return;
     }
-    // 요청이 뒤엉키지 않게 순서대로 처리한다.
+    // Handle requests in order so they don't interleave.
     queue = queue
       .then(() => handle(message))
       .then((response) => {

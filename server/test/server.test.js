@@ -1,14 +1,14 @@
 /**
- * Node 중계 서버 테스트 — 의존성 없이 `node --test test/server.test.js` 로 실행.
+ * Node relay server tests — run with `node --test test/server.test.js`, no dependencies.
  *
- * 실제로 `node src/index.js` 를 자식 프로세스로 띄워 HTTP 로 확인합니다.
- * 확인하는 것 (MCP 는 mcp.test.js, 상한·복구는 limits.test.js)
- *  · /health, CORS, 401, X-Relay-Token·쿼리 토큰, 토큰별 큐 격리
- *  · /api/ask → /api/pickle/inbox → /api/pickle/reply → /api/status 왕복
- *  · mini-app/app.py 가 읽는 키(id·title·text·at·from) 그대로인지
- *  · /openapi.json (servers[0].url 이 요청 origin 인지)
- *  · DATA_DIR 파일 영속성(재시작), 동시 요청 직렬화
- *  · mini-app/app.py 와의 왕복 스모크(python3 + flask + requests)
+ * Starts a real `node src/index.js` child process and checks it over HTTP.
+ * What it checks (MCP is in mcp.test.js, limits and recovery in limits.test.js)
+ *  · /health, CORS, 401, X-Relay-Token and query tokens, per-token queue isolation
+ *  · /api/ask → /api/pickle/inbox → /api/pickle/reply → /api/status round trip
+ *  · the keys mini-app/app.py reads (id·title·text·at·from) stay the same
+ *  · /openapi.json (servers[0].url is the request origin)
+ *  · DATA_DIR file persistence (restart), serialized concurrent requests
+ *  · round-trip smoke test with mini-app/app.py (python3 + flask + requests)
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -18,24 +18,24 @@ import os from "node:os";
 import path from "node:path";
 import { SERVER_DIR, call, startRelay } from "./relay-harness.js";
 
-// 윈도처럼 python3 이름이 없는 곳에서는 PYTHON=python 으로 고른다.
+// Where there is no python3 (e.g. Windows), pick the interpreter with PYTHON=python.
 const PYTHON = process.env.PYTHON || "python3";
 
-test("GET /health — 200 과 서비스 이름 (open 모드)", async (t) => {
+test("GET /health — 200 and service name (open mode)", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
   const res = await call(relay.base, "/health");
   assert.equal(res.status, 200);
   assert.equal(res.data.ok, true);
-  assert.equal(res.data.service, "pickle-connect-relay");
-  assert.equal(res.data.name, "pickle-connect-relay");
+  assert.equal(res.data.service, "ai-connect-relay");
+  assert.equal(res.data.name, "ai-connect-relay");
   assert.equal(res.data.version, "1.2.0");
   assert.equal(res.data.auth, "open");
   assert.ok(!Number.isNaN(Date.parse(res.data.at)));
 });
 
-test("루트(/)는 주소 안내를 돌려준다", async (t) => {
+test("root (/) returns the endpoint guide", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
@@ -56,7 +56,7 @@ test("CORS preflight — OPTIONS 204", async (t) => {
   assert.match(res.headers.get("access-control-allow-methods"), /DELETE/);
 });
 
-test("토큰이 걸리면 헤더가 없거나 틀리면 401, 맞으면 200", async (t) => {
+test("with a token set, a missing or wrong header is 401 and the right one is 200", async (t) => {
   const relay = await startRelay({ env: { RELAY_TOKEN: "secret-token" } });
   t.after(() => relay.cleanup());
 
@@ -83,14 +83,14 @@ test("토큰이 걸리면 헤더가 없거나 틀리면 401, 맞으면 200", asy
   assert.equal(viaQuery.status, 200);
 });
 
-test("토큰마다 큐가 분리된다 (RELAY_TOKENS)", async (t) => {
+test("each token gets its own queue (RELAY_TOKENS)", async (t) => {
   const relay = await startRelay({ env: { RELAY_TOKENS: "a-token,b-token" } });
   t.after(() => relay.cleanup());
 
   const asked = await call(relay.base, "/api/ask", {
     method: "POST",
     token: "a-token",
-    body: { text: "A 큐에만" },
+    body: { text: "A queue only" },
   });
   assert.equal(asked.status, 202);
   assert.equal(asked.data.message.from, "app");
@@ -101,18 +101,18 @@ test("토큰마다 큐가 분리된다 (RELAY_TOKENS)", async (t) => {
   const inboxA = await call(relay.base, "/api/pickle/inbox", { token: "a-token" });
   assert.equal(inboxA.data.count, 1);
 
-  // 토큰이 다르면 status 도 서로의 메시지를 보지 못한다.
+  // With different tokens, status can't see each other's messages either.
   const cross = await call(relay.base, `/api/status?id=${asked.data.id}`, { token: "b-token" });
   assert.equal(cross.status, 404);
 });
 
-test("왕복: ask → inbox → reply → status", async (t) => {
+test("round trip: ask → inbox → reply → status", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
   const asked = await call(relay.base, "/api/ask", {
     method: "POST",
-    body: { text: "빌드 스크립트 봐 줘", title: "빌드" },
+    body: { text: "Take a look at the build script", title: "Build" },
   });
   assert.equal(asked.status, 202);
   assert.equal(asked.data.ok, true);
@@ -124,17 +124,17 @@ test("왕복: ask → inbox → reply → status", async (t) => {
   const inbox = await call(relay.base, "/api/pickle/inbox");
   assert.equal(inbox.data.count, 1);
   const item = inbox.data.messages[0];
-  // mini-app/app.py 의 upsert_relay 가 읽는 키들
+  // keys read by upsert_relay in mini-app/app.py
   assert.equal(item.id, id);
-  assert.equal(item.title, "빌드");
-  assert.equal(item.text, "빌드 스크립트 봐 줘");
+  assert.equal(item.title, "Build");
+  assert.equal(item.text, "Take a look at the build script");
   assert.equal(item.from, "app");
   assert.ok(!Number.isNaN(Date.parse(item.at)));
   assert.equal(item.status, "pending");
 
   const replied = await call(relay.base, "/api/pickle/reply", {
     method: "POST",
-    body: { id, text: "서명 스크립트는 통과. notarize 단계만 봐." },
+    body: { id, text: "Signing script passes. Just check the notarize step." },
   });
   assert.equal(replied.status, 200);
   assert.equal(replied.data.ok, true);
@@ -147,9 +147,9 @@ test("왕복: ask → inbox → reply → status", async (t) => {
   assert.ok(!Number.isNaN(Date.parse(status.data.answered_at)));
 
   const after = await call(relay.base, "/api/pickle/inbox");
-  assert.equal(after.data.count, 0, "답한 요청은 인박스에서 빠진다");
+  assert.equal(after.data.count, 0, "answered requests leave the inbox");
 
-  // 인박스는 POST 로도 같은 결과 (일부 앱이 POST 로 폴링한다)
+  // The inbox gives the same result over POST (some apps poll with POST)
   const posted = await call(relay.base, "/api/pickle/inbox", { method: "POST" });
   assert.equal(posted.status, 200);
   assert.equal(posted.data.count, 0);
@@ -163,11 +163,11 @@ test("왕복: ask → inbox → reply → status", async (t) => {
   assert.equal(stats.data.answered, 1);
 });
 
-test("경로형 조회 /api/ask/:id 와 없는 id", async (t) => {
+test("path lookup /api/ask/:id and unknown id", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
-  const asked = await call(relay.base, "/api/ask", { method: "POST", body: { text: "안녕" } });
+  const asked = await call(relay.base, "/api/ask", { method: "POST", body: { text: "hello" } });
   const viaPath = await call(relay.base, `/api/ask/${asked.data.id}`);
   assert.equal(viaPath.data.id, asked.data.id);
 
@@ -190,46 +190,46 @@ test("경로형 조회 /api/ask/:id 와 없는 id", async (t) => {
   assert.equal(noId.data.error, "missing_id");
 });
 
-test("reply 는 text 대신 reply 키, at 을 줘도 받는다 (app.py 형식)", async (t) => {
+test("reply accepts a reply key instead of text, plus an at field (app.py format)", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
-  const asked = await call(relay.base, "/api/ask", { method: "POST", body: { text: "질문" } });
+  const asked = await call(relay.base, "/api/ask", { method: "POST", body: { text: "question" } });
   const res = await call(relay.base, "/api/pickle/reply", {
     method: "POST",
-    body: { id: asked.data.id, reply: "답", at: "2026-12-06T10:00:00+09:00", status: "done" },
+    body: { id: asked.data.id, reply: "answer", at: "2026-12-06T10:00:00+09:00", status: "done" },
   });
   assert.equal(res.status, 200);
   const status = await call(relay.base, `/api/status?id=${asked.data.id}`);
   assert.equal(status.data.status, "answered");
-  assert.equal(status.data.reply, "답");
+  assert.equal(status.data.reply, "answer");
   assert.equal(status.data.answered_at, "2026-12-06T10:00:00+09:00");
 });
 
-test("messages 목록과 목록 필터", async (t) => {
+test("messages list and filters", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
-  await call(relay.base, "/api/ask", { method: "POST", body: { text: "하나" } });
-  const second = await call(relay.base, "/api/ask", { method: "POST", body: { text: "둘" } });
+  await call(relay.base, "/api/ask", { method: "POST", body: { text: "one" } });
+  const second = await call(relay.base, "/api/ask", { method: "POST", body: { text: "two" } });
   await call(relay.base, "/api/pickle/reply", {
     method: "POST",
-    body: { id: second.data.id, text: "둘 답" },
+    body: { id: second.data.id, text: "reply to two" },
   });
 
   const pending = await call(relay.base, "/api/messages?status=pending");
   assert.equal(pending.data.count, 1);
-  assert.equal(pending.data.messages[0].text, "하나");
+  assert.equal(pending.data.messages[0].text, "one");
 
   const answered = await call(relay.base, "/api/messages?status=answered");
   assert.equal(answered.data.count, 1);
-  assert.equal(answered.data.messages[0].reply, "둘 답");
+  assert.equal(answered.data.messages[0].reply, "reply to two");
 
   const limited = await call(relay.base, "/api/messages?limit=1");
   assert.equal(limited.data.count, 1);
 });
 
-test("GET /openapi.json — servers[0].url 이 요청 origin", async (t) => {
+test("GET /openapi.json — servers[0].url is the request origin", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
@@ -241,14 +241,14 @@ test("GET /openapi.json — servers[0].url 이 요청 origin", async (t) => {
   assert.ok(res.data.paths["/api/ask"].post.operationId);
   assert.ok(res.data.paths["/api/status"].get.operationId);
   assert.ok(res.data.paths["/api/messages"].get.operationId);
-  // ChatGPT Actions 는 operationId 가 중복되면 거절한다.
+  // ChatGPT Actions rejects duplicate operationIds.
   const ids = Object.values(res.data.paths)
     .flatMap((pathEntry) => Object.values(pathEntry))
     .map((op) => op.operationId);
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("없는 주소·허용하지 않는 메서드는 404 JSON", async (t) => {
+test("unknown paths and disallowed methods are 404 JSON", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
@@ -260,16 +260,16 @@ test("없는 주소·허용하지 않는 메서드는 404 JSON", async (t) => {
   assert.equal(wrongMethod.status, 404);
 });
 
-test("파일 영속성 — 서버를 재시작해도 메시지가 남는다", async (t) => {
+test("file persistence — messages survive a server restart", async (t) => {
   const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "pickle-relay-persist-"));
   t.after(() => fs.rm(dataDir, { recursive: true, force: true }));
 
   const first = await startRelay({ dataDir });
-  const asked = await call(first.base, "/api/ask", { method: "POST", body: { text: "재시작 후에도" } });
+  const asked = await call(first.base, "/api/ask", { method: "POST", body: { text: "after restart" } });
   const id = asked.data.id;
   await first.stop();
 
-  // 큐 파일이 실제로 DATA_DIR 아래에 생겼는지
+  // The queue file was really created under DATA_DIR
   const files = await fs.readdir(path.join(dataDir, "queues"));
   assert.deepEqual(files, ["personal.json"]);
 
@@ -278,25 +278,25 @@ test("파일 영속성 — 서버를 재시작해도 메시지가 남는다", as
   const status = await call(second.base, `/api/status?id=${id}`);
   assert.equal(status.status, 200);
   assert.equal(status.data.status, "pending");
-  assert.equal(status.data.text, "재시작 후에도");
+  assert.equal(status.data.text, "after restart");
 
-  await call(second.base, "/api/pickle/reply", { method: "POST", body: { id, text: "답" } });
+  await call(second.base, "/api/pickle/reply", { method: "POST", body: { id, text: "answer" } });
   await second.stop();
 
   const third = await startRelay({ dataDir });
   t.after(() => third.cleanup());
   const after = await call(third.base, `/api/status?id=${id}`);
   assert.equal(after.data.status, "answered");
-  assert.equal(after.data.reply, "답");
+  assert.equal(after.data.reply, "answer");
 });
 
-test("동시 요청에도 큐가 깨지지 않는다 (파일 쓰기 직렬화)", async (t) => {
+test("concurrent requests don't corrupt the queue (serialized file writes)", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
   const asked = await Promise.all(
     Array.from({ length: 30 }, (_, i) =>
-      call(relay.base, "/api/ask", { method: "POST", body: { text: `동시 ${i}` } }),
+      call(relay.base, "/api/ask", { method: "POST", body: { text: `concurrent ${i}` } }),
     ),
   );
   const ids = new Set(asked.map((res) => res.data.id));
@@ -305,7 +305,7 @@ test("동시 요청에도 큐가 깨지지 않는다 (파일 쓰기 직렬화)",
   const inbox = await call(relay.base, "/api/pickle/inbox");
   assert.equal(inbox.data.count, 30);
 
-  // 답장도 동시에
+  // Replies concurrently too
   await Promise.all(
     [...ids].map((id) => call(relay.base, "/api/pickle/reply", { method: "POST", body: { id, text: "ok" } })),
   );
@@ -314,10 +314,10 @@ test("동시 요청에도 큐가 깨지지 않는다 (파일 쓰기 직렬화)",
   assert.equal(stats.data.answered, 30);
 });
 
-test("mini-app/app.py 왕복 스모크 (python3 + flask + requests)", async (t) => {
+test("mini-app/app.py round-trip smoke (python3 + flask + requests)", async (t) => {
   const probe = spawnSync(PYTHON, ["-c", "import flask, requests"], { encoding: "utf8" });
   if (probe.status !== 0) {
-    t.skip("python3/flask/requests 가 없어 건너뜁니다.");
+    t.skip("python3/flask/requests not available, skipping.");
     return;
   }
 
@@ -329,6 +329,6 @@ test("mini-app/app.py 왕복 스모크 (python3 + flask + requests)", async (t) 
     timeout: 60000,
   });
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
-  assert.match(run.stdout, /통과/);
+  assert.match(run.stdout, /passed/);
   assert.doesNotMatch(run.stdout, /\[FAIL\]/);
 });

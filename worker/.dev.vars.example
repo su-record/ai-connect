@@ -1,3 +1,3 @@
-# 인증 토큰을 걸 때만 씁니다. 이 파일은 git 에 올리지 않습니다(.gitignore).
-# 토큰을 비워 두면 토큰 없는 '개인 모드'로 동작합니다.
+# Only needed to require an auth token. The copied .dev.vars stays out of git (.gitignore).
+# Leave the token empty to run in token-free 'personal mode'.
 RELAY_TOKEN=

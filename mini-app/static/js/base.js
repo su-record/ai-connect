@@ -1,16 +1,16 @@
-/* AI 커넥트 화면 — 공통 바탕 — 저장 키, 화면 상태, 작은 도우미, 백엔드 호출.
- * index.html 이 base → gate → active → bridge → main 순서로 불러온다. 파일끼리 맨 윗단 이름(state, $, api …)을 함께 쓴다. */
+/* AI Connect UI — shared base: storage keys, view state, small helpers, backend calls.
+ * index.html loads them in order: base → gate → active → bridge → main. The files share top-level names (state, $, api …). */
 'use strict';
 
 var $ = function (sel, root) { return (root || document).querySelector(sel); };
 var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
-// 항목별 개별 키. 로드할 때는 읽기만 하고, 탭·입력 같은 동작에서만 쓴다.
+// One key per item. Only read on load; written only on actions such as taps and input.
 var KEYS = { url: 'relay_url', token: 'auth_token', mode: 'relay_mode', activation: 'activation' };
 
 var boot = window.initialData || {};
 var HOSTED_RELAY = boot.hosted_relay || 'https://vica.torylabs.dev';
-// 토큰 발급(월 구독) 페이지. 기본은 비활성이고, 백엔드가 페이지가 열렸다고 답하면 켠다.
+// Token sign-up (subscription) page. Off by default; turned on when the backend reports the page is open.
 var TOKEN_ISSUE_URL = String(boot.token_issue_url || 'https://vica.torylabs.dev/subscribe').trim();
 var TOKEN_ISSUE_ENABLED = boot.token_issue_enabled === true;
 
@@ -22,10 +22,10 @@ function getKey(key) {
   try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
 }
 function setKey(key, value) {
-  try { if (localStorage.getItem(key) !== value) { localStorage.setItem(key, value); } } catch (e) { /* 무시 */ }
+  try { if (localStorage.getItem(key) !== value) { localStorage.setItem(key, value); } } catch (e) { /* ignore */ }
 }
 function removeKey(key) {
-  try { localStorage.removeItem(key); } catch (e) { /* 무시 */ }
+  try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
 }
 
 var DEFAULT_MODE = 'byos';
@@ -42,7 +42,7 @@ var state = {
   pending: null
 };
 
-// 첫 화면은 저장된 활성화 표시로 먼저 그린다(백엔드 답이 오기 전 깜빡임 방지).
+// Draw the first screen from the saved activation flag (avoids a flicker before the backend answers).
 if (!state.activation) {
   var flag = getKey(KEYS.activation);
   if (flag === 'active' || flag === 'demo') {
@@ -56,7 +56,7 @@ if (!state.activation) {
   }
 }
 
-/* ── 작은 도우미 ─────────────────────────────────────── */
+/* ── Small helpers ───────────────────────────────────── */
 
 function el(tag, cls, text) {
   var node = document.createElement(tag);
@@ -110,7 +110,7 @@ function api(method, path, body) {
   }).catch(function (err) {
     return {
       ok: false,
-      detail: '백엔드에 닿지 못했습니다' + (err && err.message ? ' (' + err.message + ')' : '')
+      detail: 'Could not reach the backend' + (err && err.message ? ' (' + err.message + ')' : '')
     };
   });
 }

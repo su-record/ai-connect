@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "AI 커넥트 로컬 stdio MCP 서버 — Claude Code·Claude Desktop·Codex CLI 에서 피클에게 묻기",
+  "description": "AI Connect local stdio MCP server — ask Pickle from Claude Code, Claude Desktop and Codex CLI",
   "bin": {
     "ai-connect-mcp": "index.js"
   },

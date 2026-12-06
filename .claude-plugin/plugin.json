@@ -1,7 +1,7 @@
 {
   "name": "ai-connect",
   "version": "1.1.0",
-  "description": "사용자의 피클(개인 AI 비서)에게 Claude Code·Claude 앱에서 비동기로 묻고 답을 받는 커넥터. 중계 서버의 /mcp 로 붙습니다.",
+  "description": "Connector for asking the user's Pickle (personal AI assistant) from Claude Code and the Claude app and getting replies asynchronously. Connects through the relay server's /mcp.",
   "author": {
     "name": "su-record",
     "url": "https://github.com/su-record"

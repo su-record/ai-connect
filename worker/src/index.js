@@ -1,16 +1,16 @@
 /**
- * AI 커넥트 중계 서버 — Cloudflare Worker 완제품
+ * AI Connect relay server — complete Cloudflare Worker
  *
- * 한 개의 Worker 가 세 종류의 문을 함께 엽니다.
- *   1) 피클 쪽 문   GET  /health · GET /api/pickle/inbox · POST /api/pickle/reply
- *   2) 외부 AI 쪽 문 POST /api/ask · GET /api/status?id= · GET /api/ask/:id · GET /api/messages
- *   3) 표준 문      POST /mcp (Streamable HTTP MCP JSON-RPC 2.0) · GET /openapi.json
+ * A single Worker serves three kinds of endpoints.
+ *   1) Pickle side       GET  /health · GET /api/pickle/inbox · POST /api/pickle/reply
+ *   2) External AI side  POST /api/ask · GET /api/status?id= · GET /api/ask/:id · GET /api/messages
+ *   3) Standard          POST /mcp (Streamable HTTP MCP JSON-RPC 2.0) · GET /openapi.json
  *
- * 큐는 Durable Object 에 메시지마다 한 칸씩 담습니다(queue.js · SQLite 백엔드, 무료 플랜 호환).
- * 토큰을 걸면 토큰마다 큐가 하나씩 생기고(해시로 이름을 만듦), 토큰이 없으면
- * 개인 단일 사용자 모드로 큐 하나("personal")를 씁니다. 출입 확인은 auth.js 에 있습니다.
+ * The queue lives in a Durable Object, one storage key per message (queue.js, SQLite backend, works on the free plan).
+ * With tokens set, each token gets its own queue (named by a hash); without tokens it
+ * runs in single-user personal mode with one queue ("personal"). Access checks live in auth.js.
  *
- * 별도 빌드 스텝 없음: `npx wrangler deploy` 로 그대로 배포됩니다.
+ * No build step: deploy as-is with `npx wrangler deploy`.
  */
 
 import { locked, presentedToken, queueNameFor, tokenAllowed } from "./auth.js";
@@ -67,17 +67,17 @@ export default {
         return json(openapiSpec(url.origin, VERSION), 200, { "Cache-Control": "public, max-age=300" });
       }
 
-      // ---- 여기부터는 큐에 닿는 문: 토큰 검사 ----
+      // ---- Endpoints below touch the queue: check the token ----
       const token = presentedToken(request, url);
       if (!(await tokenAllowed(token, env))) {
         return json(
           {
             ok: false,
             error: "unauthorized",
-            detail: "이 중계 서버에는 인증 토큰이 걸려 있습니다. Authorization: Bearer <token> 을 보내 주세요.",
+            detail: "This relay server requires an auth token. Send Authorization: Bearer <token>.",
           },
           401,
-          { "WWW-Authenticate": 'Bearer realm="pickle-connect"' },
+          { "WWW-Authenticate": 'Bearer realm="ai-connect"' },
         );
       }
       const queue = await queueNameFor(token, env);
@@ -113,14 +113,14 @@ export default {
             try {
               id = decodeURIComponent(asked[1]);
             } catch {
-              return json({ ok: false, error: "bad_id", detail: "id 형식이 잘못됐습니다." }, 400);
+              return json({ ok: false, error: "bad_id", detail: "Invalid id format." }, 400);
             }
             return handleStatus(env, queue, id, url.origin);
           }
         }
       }
 
-      return json({ ok: false, error: "not_found", detail: `${request.method} ${path} 는 없습니다.` }, 404);
+      return json({ ok: false, error: "not_found", detail: `${request.method} ${path} not found.` }, 404);
     } catch (err) {
       return json(
         { ok: false, error: "server_error", detail: String((err && err.message) || err).slice(0, 300) },

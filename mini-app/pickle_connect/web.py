@@ -1,4 +1,4 @@
-"""요청 하나 동안 쓰는 것 — 요청 본문 읽기, DB 연결 열고 닫기."""
+"""Per-request helpers — reading the request body, opening and closing the DB connection."""
 
 import os
 import sqlite3
@@ -15,7 +15,7 @@ def get_json(silent=True):
 
 
 def db():
-    """요청 하나에 연결 하나. 요청이 끝나면 close_db 가 닫는다."""
+    """One connection per request. close_db closes it when the request ends."""
     if "db" in g:
         return g.db
     os.makedirs(DATA_DIR, exist_ok=True)

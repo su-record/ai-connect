@@ -1,5 +1,5 @@
 /**
- * 시험용 도우미 — `node src/index.js` 를 자식 프로세스로 띄우고 HTTP 로 부른다.
+ * Test helper — starts `node src/index.js` as a child process and calls it over HTTP.
  */
 
 import { spawn } from "node:child_process";
@@ -53,17 +53,17 @@ export async function startRelay({ env = {}, dataDir } = {}) {
   const deadline = Date.now() + 10000;
   for (;;) {
     if (proc.exitCode !== null) {
-      throw new Error(`서버가 뜨지 않았습니다(exit ${proc.exitCode}):\n${output}`);
+      throw new Error(`Server failed to start (exit ${proc.exitCode}):\n${output}`);
     }
     try {
       const res = await fetch(base + "/health");
       if (res.ok) break;
     } catch {
-      // 아직 listen 전
+      // not listening yet
     }
     if (Date.now() > deadline) {
       proc.kill("SIGKILL");
-      throw new Error(`서버 준비 시간 초과:\n${output}`);
+      throw new Error(`Timed out waiting for the server:\n${output}`);
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
   }

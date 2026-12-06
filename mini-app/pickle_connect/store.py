@@ -1,4 +1,4 @@
-"""SQLite(bridge.db) — 메시지·설정·발송 대기, 활성화 상태."""
+"""SQLite (bridge.db) — messages, settings, outbox, activation state."""
 
 import json
 from datetime import datetime, timedelta
@@ -36,22 +36,22 @@ CREATE TABLE IF NOT EXISTS outbox (
 
 
 def seed(conn):
-    """처음 열었을 때만 데모 메시지 두 건을 넣는다 (중계 서버 없이도 흐름 확인용)."""
+    """Insert two demo messages on first open only (to check the flow without a relay server)."""
     if conn.execute("SELECT COUNT(*) FROM messages").fetchone()[0]:
         return
     now = datetime.now().astimezone()
     rows = [
         (
-            "demo-build", "request", "pending", "빌드 스크립트 검토",
-            "app · releases/mac-arm64 서명 스크립트를 방금 고쳤어. `npm run dist` 돌리기 전에 한 번만 봐 줘. 실패하면 로그도 같이 보내 줄래?",
+            "demo-build", "request", "pending", "Review build script",
+            "app · I just fixed the signing script in releases/mac-arm64. Could you take a quick look before I run `npm run dist`? If it fails, send me the logs too.",
             (now - timedelta(minutes=46)).isoformat(timespec="seconds"),
             None, None, "demo", None,
         ),
         (
-            "demo-cargo", "request", "done", "Cargo 워크스페이스 분리 의견",
-            "app · crates/desktop 과 crates/relay 를 한 워크스페이스로 묶을지 의견 줘.",
+            "demo-cargo", "request", "done", "Thoughts on splitting the Cargo workspace",
+            "app · Should crates/desktop and crates/relay share one workspace? What do you think?",
             (now - timedelta(hours=3, minutes=12)).isoformat(timespec="seconds"),
-            "릴레이는 워커로 따로 배포되니 지금처럼 나눠 두는 쪽이 낫겠어. 공통 타입만 작은 crate 로 빼자.",
+            "The relay is deployed separately as a worker, so keep them split as they are. Let's move only the shared types into a small crate.",
             (now - timedelta(hours=2, minutes=58)).isoformat(timespec="seconds"),
             "demo", "local",
         ),
@@ -66,7 +66,7 @@ def seed(conn):
 
 
 def retitle_demo(conn):
-    """예전 시드 문구('vica · …')가 남아 있는 DB를 새 표기로 한 번 옮긴다."""
+    """One-time migration of DBs that still hold the old seed text ('vica · …') to the new label."""
     stale = conn.execute(
         "SELECT 1 FROM messages WHERE source = 'demo' AND body LIKE 'vica · %' LIMIT 1"
     ).fetchone()
@@ -109,9 +109,9 @@ def saved_settings(conn):
 
 
 def remember(conn, url, token, replace_all=False, mode=None, active=None):
-    """다음에(예약·프롬프트로 피클이 부를 때) 쓸 수 있게 마지막 설정을 남긴다.
+    """Keep the latest settings for later use (when Pickle calls in from a schedule or prompt).
 
-    replace_all 이면 폼이 보낸 그대로를 남긴다 — 비운 칸은 비운 채로 지운다.
+    With replace_all, store exactly what the form sent — empty fields are cleared.
     """
     items = [("relay_url", url), ("auth_token", token)]
     pairs = items if replace_all else [item for item in items if item[1]]
@@ -129,7 +129,7 @@ def remember(conn, url, token, replace_all=False, mode=None, active=None):
 
 
 def clear_settings(conn):
-    """연결 설정만 지운다. 예전 판에서 남은 room_id 도 함께 정리한다."""
+    """Clear only the connection settings. Also removes room_id left over from older versions."""
     keys = SETTING_KEYS + ("room_id",)
     conn.execute(
         "DELETE FROM settings WHERE key IN (%s)" % ",".join("?" * len(keys)),
@@ -139,9 +139,9 @@ def clear_settings(conn):
 
 
 def activation_of(conn):
-    """활성화 상태. DB 설정이 우선이고, 없으면 페이지 저장값(STATE_FILE)으로 내려간다.
+    """Activation state. DB settings come first; otherwise fall back to the page's saved values (STATE_FILE).
 
-    토큰 원문은 밖으로 내보내지 않는다 — 있다/없다만.
+    Never send the raw token out — only whether one exists.
     """
     saved = saved_settings(conn)
     state = read_state()
@@ -183,23 +183,23 @@ def read_note(conn, key):
 
 
 def relay_blocked(conn):
-    """중계 서버로 나가면 안 되는 상태면 그 까닭을, 나가도 되면 빈 글자를 돌려준다.
+    """Return why requests must not go to the relay server, or an empty string if they may.
 
-    화면은 활성화 전·테스트 모드에서 동기화를 막지만, 피클이 백엔드를 바로 부를 때도 같은 규칙을 지킨다.
+    The screen blocks sync before activation and in test mode; the same rule holds when Pickle calls the backend directly.
     """
     activation = activation_of(conn)
     if not activation["active"]:
-        return "아직 활성화되지 않았습니다. 미니앱에서 연결부터 해 주세요."
+        return "Not activated yet. Connect from the mini app first."
     if activation["demo"]:
-        return "테스트 모드에서는 중계 서버와 주고받지 않습니다."
+        return "Test mode does not talk to the relay server."
     return ""
 
 
 def resolve(conn, payload):
-    """요청 본문 → 마지막 저장값 → STATE_FILE 순으로 설정을 고른다.
+    """Pick settings in this order: request body → last saved values → STATE_FILE.
 
-    폼이 보낸 요청은 폼이 정답이다(칸을 비우면 비운 것). 본문에 설정 칸이
-    하나도 없는 호출(피클이 응답만 붙이는 경우)만 저장값·STATE_FILE 로 내려간다.
+    A request from the form is authoritative (an empty field means empty). Only calls
+    with no settings fields in the body (Pickle only attaching a reply) fall back to saved values / STATE_FILE.
     """
     state = read_state()
     saved = saved_settings(conn)

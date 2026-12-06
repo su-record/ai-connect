@@ -8,7 +8,7 @@
     {
       "name": "ai-connect",
       "source": "./",
-      "description": "피클(개인 AI 비서)에게 비동기로 묻고 답을 받는 Claude Code 플러그인. AI 커넥트 중계 서버의 MCP 도구를 씁니다.",
+      "description": "Claude Code plugin for asking Pickle (personal AI assistant) and getting replies asynchronously. Uses the MCP tools of the AI Connect relay server.",
       "version": "1.1.0",
       "tags": ["mcp", "pickle", "relay"]
     }

@@ -1,14 +1,14 @@
 /**
- * 여러 문이 함께 쓰는 값과 작은 도우미 — 응답 만들기, 본문 읽기, 큐(Durable Object) 부르기.
+ * Values and small helpers shared by the endpoints — building responses, reading bodies, calling the queue (Durable Object).
  */
 
 import { MAX_PENDING } from "./queue.js";
 
 export const VERSION = "1.2.0";
 
-export const SERVICE = "pickle-connect-relay";
+export const SERVICE = "ai-connect-relay";
 
-export const QUEUE_FULL = `답을 기다리는 요청이 ${MAX_PENDING}건이라 더 받지 못합니다. 피클이 답한 뒤 다시 보내 주세요.`;
+export const QUEUE_FULL = `${MAX_PENDING} requests are already pending, so no new ones can be accepted. Try again after Pickle replies.`;
 
 export const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",

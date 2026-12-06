@@ -1,8 +1,8 @@
-/* AI 커넥트 화면 — 연결 끊기, 복사, 탭, 시작.
- * index.html 이 base → gate → active → bridge → main 순서로 불러온다. 파일끼리 맨 윗단 이름(state, $, api …)을 함께 쓴다. */
+/* AI Connect UI — disconnect, copy, tabs, startup.
+ * index.html loads them in order: base → gate → active → bridge → main. The files share top-level names (state, $, api …). */
 'use strict';
 
-/* ── 연결 끊기 / 재설정 ──────────────────────────────── */
+/* ── Disconnect / reset ──────────────────────────────── */
 
 function askDisconnect() {
   $('#linkbar').hidden = true;
@@ -20,8 +20,8 @@ function doDisconnect() {
   api('POST', 'api/disconnect', {}).then(function (res) {
     yes.disabled = false;
     if (!res || res.ok !== true) {
-      // 백엔드가 설정을 지우지 못했으면 화면도 그대로 둔다. 끊긴 것처럼 보이면 다시 열 때 헷갈린다.
-      toast((res && res.detail) || '연결을 끊지 못했습니다');
+      // If the backend could not clear the settings, leave the screen as is. Looking disconnected would confuse the next open.
+      toast((res && res.detail) || 'Could not disconnect');
       return;
     }
     removeKey(KEYS.token);
@@ -36,11 +36,11 @@ function doDisconnect() {
     state.pending = null;
     cancelDisconnect();
     showGate({ clearFields: true });
-    toast('연결을 끊었습니다');
+    toast('Disconnected');
   });
 }
 
-/* ── 복사 ────────────────────────────────────────────── */
+/* ── Copy ────────────────────────────────────────────── */
 
 function selectNode(node) {
   try {
@@ -67,16 +67,16 @@ function wireCopyButtons() {
       if (copied) {
         var sel = window.getSelection();
         if (sel) { sel.removeAllRanges(); }
-        btn.textContent = '복사됨';
-        setTimeout(function () { btn.textContent = '복사'; }, 1500);
+        btn.textContent = 'Copied';
+        setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
       } else {
-        toast('텍스트를 선택해 뒀습니다 — 길게 눌러 복사하세요');
+        toast('Text selected — long-press to copy');
       }
     });
   });
 }
 
-/* ── 탭 ──────────────────────────────────────────────── */
+/* ── Tabs ────────────────────────────────────────────── */
 
 function setTab(name) {
   var tabs = $$('.tab');
@@ -91,11 +91,11 @@ function setTab(name) {
   $$('.panel').forEach(function (p) {
     p.hidden = p.getAttribute('data-panel') !== name;
   });
-  try { sessionStorage.setItem('vc_tab', name); } catch (e) { /* 무시 */ }
+  try { sessionStorage.setItem('vc_tab', name); } catch (e) { /* ignore */ }
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
-/* ── 시작 ────────────────────────────────────────────── */
+/* ── Startup ─────────────────────────────────────────── */
 
 function bootPage() {
   $('#modeHostedHost').textContent = hostOf(HOSTED_RELAY);
@@ -109,7 +109,7 @@ function bootPage() {
       gateError('');
       $('#checks').hidden = true;
       $('#demoOffer').hidden = true;
-      // 모드를 바꾸면 다른 종류의 열쇠가 섞이지 않게 입력칸을 비운다.
+      // Clear the input on mode change so different kinds of keys do not get mixed up.
       $('#gToken').value = '';
       if (state.mode === 'hosted') {
         var saved = getKey(KEYS.token);
@@ -130,8 +130,8 @@ function bootPage() {
     var field = $('#gToken');
     var hidden = field.getAttribute('type') === 'password';
     field.setAttribute('type', hidden ? 'text' : 'password');
-    this.textContent = hidden ? '숨기기' : '보기';
-    this.setAttribute('aria-label', hidden ? '토큰 숨기기' : '토큰 보기');
+    this.textContent = hidden ? 'Hide' : 'Show';
+    this.setAttribute('aria-label', hidden ? 'Hide token' : 'Show token');
   });
 
   $('#btnTest').addEventListener('click', addTestRequest);
@@ -146,15 +146,15 @@ function bootPage() {
   $('#btnPingNow').addEventListener('click', function () {
     var btn = $('#btnPingNow');
     btn.disabled = true;
-    btn.textContent = '확인 중';
+    btn.textContent = 'Checking';
     api('POST', 'api/ping', connPayload()).then(function (res) {
       btn.disabled = false;
-      btn.textContent = '연결 확인';
+      btn.textContent = 'Check connection';
       renderChecks($('#checksConn'), res && res.checks, !!(res && res.reachable), (res && res.detail) || '');
       var ok = !!(res && res.reachable);
-      setLed(ok ? 'on' : 'err', ok ? '연결됨' : '응답 없음');
+      setLed(ok ? 'on' : 'err', ok ? 'Connected' : 'No response');
       markConnected(ok, (res && res.detail) || '');
-      toast((res && res.detail) || (ok ? '응답합니다' : '응답이 없습니다'));
+      toast((res && res.detail) || (ok ? 'Responding' : 'No response'));
     });
   });
 

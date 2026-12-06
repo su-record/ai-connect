@@ -1,8 +1,8 @@
-/* AI 커넥트 화면 — 상태 표시와 STEP 1 활성화 화면(연결 방식 고르기, 토큰 발급 버튼).
- * index.html 이 base → gate → active → bridge → main 순서로 불러온다. 파일끼리 맨 윗단 이름(state, $, api …)을 함께 쓴다. */
+/* AI Connect UI — status display and the STEP 1 activation screen (connection type, get-a-token button).
+ * index.html loads them in order: base → gate → active → bridge → main. The files share top-level names (state, $, api …). */
 'use strict';
 
-/* ── 상태 표시 ───────────────────────────────────────── */
+/* ── Status display ──────────────────────────────────── */
 
 function setLed(kind, text) {
   var led = $('#led');
@@ -17,12 +17,12 @@ function markConnected(ok, detail) {
 }
 
 function activationLabel(act) {
-  if (!act || !act.active) { return '미활성'; }
-  if (act.demo) { return '테스트 모드'; }
-  return '활성화됨';
+  if (!act || !act.active) { return 'Inactive'; }
+  if (act.demo) { return 'Test mode'; }
+  return 'Activated';
 }
 
-/* ── STEP 1 · 게이트 ─────────────────────────────────── */
+/* ── STEP 1 · Gate ───────────────────────────────────── */
 
 function setMode(mode) {
   state.mode = mode === 'byos' ? 'byos' : 'hosted';
@@ -33,16 +33,16 @@ function setMode(mode) {
   $('#fieldUrl').hidden = !byos;
   $('#byosAssist').hidden = !byos;
   $('#hostedAssist').hidden = byos;
-  $('#btnActivate').textContent = byos ? '개인 서버로 연결하기' : '토큰으로 연결하기';
-  $('#tokenLabel').textContent = byos ? '인증 토큰' : '인증 토큰';
+  $('#btnActivate').textContent = byos ? 'Connect to your server' : 'Connect with a token';
+  $('#tokenLabel').textContent = byos ? 'Auth token' : 'Auth token';
   $('#tokenOpt').hidden = !byos;
   $('#tokenHint').textContent = byos
-    ? '서버에 토큰을 걸었을 때만 넣으세요. 없으면 비워 두고 시작합니다.'
-    : '월 구독 후 ' + hostOf(HOSTED_RELAY) + ' 에서 발급받은 토큰';
-  $('#gToken').placeholder = byos ? '없으면 비워 두세요' : '발급받은 토큰';
+    ? 'Only if your server requires a token. Otherwise leave it blank.'
+    : 'The token issued at ' + hostOf(HOSTED_RELAY) + ' after you subscribe';
+  $('#gToken').placeholder = byos ? 'Leave blank if none' : 'Your issued token';
 }
 
-// 토큰 발급 버튼: 발급 페이지가 열렸는지 확인해 자동으로 켜고, 아니면 비활성으로 둔다.
+// Get-a-token button: turns on automatically once the sign-up page is open; otherwise stays disabled.
 var issueOpen = false;
 
 function applyIssueOpen(open, url) {
@@ -55,7 +55,7 @@ function applyIssueOpen(open, url) {
   issueOpen = ready;
   if (ready) {
     link.href = TOKEN_ISSUE_URL;
-    $('#issueMeta').textContent = '월 구독 결제 · ' + hostOf(TOKEN_ISSUE_URL);
+    $('#issueMeta').textContent = 'Subscribe · ' + hostOf(TOKEN_ISSUE_URL);
     link.hidden = false;
     btn.hidden = true;
     note.hidden = true;
@@ -75,7 +75,7 @@ function checkIssueStatus() {
       if (!data || typeof data !== 'object') { return; }
       applyIssueOpen(data.subscribe_open === true, data.url || TOKEN_ISSUE_URL);
     })
-    .catch(function () { /* 확인이 안 되면 비활성 상태를 유지한다 */ });
+    .catch(function () { /* If the check fails, stay disabled */ });
 }
 
 function setupIssueButton() {
@@ -96,7 +96,7 @@ function showGate(opts) {
   $('#btnSyncTop').hidden = true;
   $('#confirmBar').hidden = true;
   $('#linkbar').hidden = false;
-  setLed('idle', '미활성');
+  setLed('idle', 'Inactive');
   markConnected(false, '');
   document.body.classList.remove('live');
   if (opts.clearFields) {
@@ -113,7 +113,7 @@ function showGate(opts) {
   $('#demoOffer').hidden = true;
   gateError('');
   window.scrollTo({ top: 0, behavior: 'auto' });
-  // 저장된 토큰이 이 기기에 없으면 백엔드의 마지막 설정을 한 번 채워 본다.
+  // If no token is saved on this device, try filling in the backend's last settings once.
   if (!opts.clearFields && !$('#gToken').value) { hydrateFromBackend(); }
 }
 
@@ -127,7 +127,7 @@ function hydrateFromBackend() {
         $('#gUrl').value = data.relay_url;
       }
     })
-    .catch(function () { /* 없으면 빈 칸으로 둔다 */ });
+    .catch(function () { /* Leave the fields blank if there is nothing */ });
 }
 
 function renderChecks(box, checks, reachable, detail) {
@@ -160,7 +160,7 @@ function rememberActivation(act, sent) {
   if (state.activation.active) {
     setKey(KEYS.activation, state.activation.demo ? 'demo' : 'active');
     if (state.activation.relay_url) { setKey(KEYS.url, state.activation.relay_url); }
-    // 토큰 없이 연결했으면 예전 토큰을 지운다. 남겨 두면 다음 동기화 때 새 서버로 실려 간다.
+    // If connected without a token, drop the old one. Left in place, it would be sent to the new server on the next sync.
     if (sent && sent.auth_token) { setKey(KEYS.token, sent.auth_token); } else { removeKey(KEYS.token); }
   }
 }
@@ -168,7 +168,7 @@ function rememberActivation(act, sent) {
 function busy(flag) {
   var btn = $('#btnActivate');
   btn.disabled = flag;
-  btn.textContent = flag ? '연결 확인 중…' : (state.mode === 'byos' ? '개인 서버로 연결하기' : '토큰으로 연결하기');
+  btn.textContent = flag ? 'Checking connection…' : (state.mode === 'byos' ? 'Connect to your server' : 'Connect with a token');
 }
 
 function submitGate(ev) {
@@ -180,13 +180,13 @@ function submitGate(ev) {
   var payload = { mode: state.mode };
   if (state.mode === 'byos') {
     var url = ($('#gUrl').value || '').trim();
-    if (!url) { gateError('중계 서버 URL을 넣어 주세요'); $('#gUrl').focus(); return; }
+    if (!url) { gateError('Enter the relay server URL'); $('#gUrl').focus(); return; }
     payload.relay_url = url;
     var tk = ($('#gToken').value || '').trim();
     if (tk) { payload.auth_token = tk; }
   } else {
     var token = ($('#gToken').value || '').trim();
-    if (!token) { gateError('발급받은 토큰을 넣어 주세요'); $('#gToken').focus(); return; }
+    if (!token) { gateError('Enter your issued token'); $('#gToken').focus(); return; }
     payload.auth_token = token;
   }
 
@@ -198,17 +198,17 @@ function submitGate(ev) {
       if (Array.isArray(res.messages)) { state.messages = res.messages; }
       rememberActivation(res.activation, payload);
       renderActive();
-      toast(res.demo ? '테스트 모드로 열었습니다' : (res.detail || '활성화되었습니다'));
+      toast(res.demo ? 'Opened in test mode' : (res.detail || 'Activated'));
       if (!res.demo) { doSync({ silent: false }); }
       return;
     }
     renderChecks($('#checks'), res && res.checks, !!(res && res.reachable), (res && res.detail) || '');
     $('#demoOffer').hidden = false;
-    $('#demoTitle').textContent = '연결하지 못했습니다';
-    $('#demoDetail').textContent = ((res && res.detail) || '중계 서버에 닿지 못했습니다') +
-      ' — 서버 없이 화면 흐름만 보려면 테스트 모드로 열 수 있습니다.';
-    try { $('#demoOffer').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 무시 */ }
-    toast((res && res.detail) || '중계 서버에 닿지 못했습니다');
+    $('#demoTitle').textContent = 'Could not connect';
+    $('#demoDetail').textContent = ((res && res.detail) || 'Could not reach the relay server') +
+      ' — to try the screens without a server, open in test mode.';
+    try { $('#demoOffer').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+    toast((res && res.detail) || 'Could not reach the relay server');
   });
 }
 
@@ -219,9 +219,9 @@ function openDemo() {
     if (res && res.activated) {
       rememberActivation(res.activation, payload);
       renderActive();
-      toast('테스트 모드로 열었습니다');
+      toast('Opened in test mode');
     } else {
-      toast((res && res.detail) || '테스트 모드를 열지 못했습니다');
+      toast((res && res.detail) || 'Could not open test mode');
     }
   });
 }

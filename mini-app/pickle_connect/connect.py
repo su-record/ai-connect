@@ -1,4 +1,4 @@
-"""연결 화면이 부르는 경로 — 설정 채우기, 연결 확인, 활성화, 연결 끊기, 토큰 발급 페이지 상태."""
+"""Routes the connection screen calls — form values, connection check, activation, disconnect, token page status."""
 
 from datetime import datetime
 
@@ -16,7 +16,7 @@ bp = Blueprint("connect", __name__)
 
 @bp.get("/api/hosted-status")
 def hosted_status():
-    """월 구독·토큰 발급 페이지가 지금 열려 있는지 알려 준다. 화면은 이 답으로 버튼을 켜고 끈다."""
+    """Report whether the subscription token page is open right now. The screen turns its buttons on or off from this."""
     return jsonify(
         subscribe_open=probe_issue_page(),
         url=TOKEN_ISSUE_URL,
@@ -26,7 +26,7 @@ def hosted_status():
 
 @bp.get("/api/settings")
 def settings_form():
-    """입력 폼을 채우는 값. 페이지 자신의 fetch 로만 닿는다(보기 링크는 백엔드에 못 닿음)."""
+    """Values that fill the input form. Reached only by the page's own fetch (view links cannot reach the backend)."""
     conn = db()
     url, token, _explicit = resolve(conn, {})
     return jsonify(relay_url=url, auth_token=token, hosted_relay=HOSTED_RELAY)
@@ -34,7 +34,7 @@ def settings_form():
 
 @bp.post("/api/ping")
 def ping():
-    """이미 활성화된 연결이 지금도 살아 있는지 확인한다(상태는 바꾸지 않는다)."""
+    """Check that an already activated connection is still alive (does not change state)."""
     conn = db()
     blocked = relay_blocked(conn)
     if blocked:
@@ -44,7 +44,7 @@ def ping():
         if explicit:
             remember(conn, "", "", replace_all=True)
         return jsonify(
-            ok=False, reachable=False, detail="중계 서버 URL이 비어 있습니다.", checks=[]
+            ok=False, reachable=False, detail="Relay server URL is empty.", checks=[]
         )
     reachable, detail, checks = run_checks(url, token)
     remember(conn, url, token, replace_all=explicit)
@@ -60,45 +60,45 @@ def ping():
 
 @bp.post("/api/activate")
 def activate():
-    """연결을 확인하고 활성화한다. demo=true 면 확인 없이 테스트 모드로만 연다."""
+    """Check the connection and activate. With demo=true, open in test mode only, without checking."""
     payload = get_json()
     conn = db()
-    # 모드를 보내지 않은 호출은 개인 서버(구축·연결) 모드가 기본이다.
+    # Calls without a mode default to your-own-server (build and connect) mode.
     mode = "hosted" if str(payload.get("mode") or "") == "hosted" else "byos"
     token = _unquote_value(str(payload.get("auth_token") or ""))
     if mode == "byos":
         url = norm_url(_unquote_value(str(payload.get("relay_url") or "")))
     else:
-        # 호스팅 서버는 주소가 고정이다. 주소는 받지 않고 토큰만 쓴다.
+        # The hosted server has a fixed address. Take no address, only the token.
         url = HOSTED_RELAY
     demo = bool(payload.get("demo"))
 
     if not url:
         return jsonify(
             ok=False, activated=False, demo=False, reachable=False,
-            detail="중계 서버 URL을 넣어 주세요.", checks=[], activation=activation_of(conn),
+            detail="Enter the relay server URL.", checks=[], activation=activation_of(conn),
         )
     if mode == "hosted" and not token and not demo:
         return jsonify(
             ok=False, activated=False, demo=False, reachable=False,
-            detail="호스팅 서버는 인증 토큰이 필요합니다.", checks=[], activation=activation_of(conn),
+            detail="The hosted server requires an auth token.", checks=[], activation=activation_of(conn),
         )
 
     if demo:
         remember(conn, url, token, replace_all=True, mode=mode, active="demo")
         store_note(conn, "last_ping", {
             "at": now_iso(), "reachable": False,
-            "detail": "테스트 모드 · 중계 서버 미연결", "checks": [],
+            "detail": "Test mode · not connected to a relay server", "checks": [],
         })
         return jsonify(
             ok=True, activated=True, demo=True, reachable=False,
-            detail="테스트 모드로 열었습니다. 중계 서버에는 연결되지 않았습니다.",
+            detail="Opened in test mode. Not connected to a relay server.",
             checks=[], activation=activation_of(conn), messages=fetch_messages(conn),
         )
 
     reachable, detail, checks = run_checks(url, token)
     if not reachable:
-        # 연결이 확인되지 않으면 활성화하지 않는다. 실제 결과만 그대로 알린다.
+        # Don't activate unless the connection is confirmed. Report the actual result as is.
         store_note(conn, "last_ping", {
             "at": now_iso(), "reachable": False, "detail": detail,
             "checks": [{k: c[k] for k in ("name", "target", "ok", "status", "ms", "error")} for c in checks],
@@ -121,7 +121,7 @@ def activate():
 
 @bp.post("/api/disconnect")
 def disconnect():
-    """활성화를 해제한다. 설정(URL·토큰)을 지우고 메시지 기록은 남긴다."""
+    """Deactivate. Clear the settings (URL, token) and keep the message history."""
     conn = db()
     clear_settings(conn)
-    return jsonify(ok=True, detail="연결을 끊었습니다", activation=activation_of(conn))
+    return jsonify(ok=True, detail="Disconnected", activation=activation_of(conn))

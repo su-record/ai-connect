@@ -1,12 +1,12 @@
 /**
- * 여러 문이 함께 쓰는 값과 작은 도우미 — 본문 읽기, 응답 보내기, 글자 다듬기.
+ * Values and small helpers shared by the endpoints — reading bodies, sending responses, tidying text.
  */
 
 import crypto from "node:crypto";
 
 export const VERSION = "1.2.0";
 
-export const SERVICE = "pickle-connect-relay";
+export const SERVICE = "ai-connect-relay";
 
 export const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
@@ -26,7 +26,7 @@ export function readBody(req, limit = MAX_BODY_BYTES) {
     req.on("data", (chunk) => {
       size += chunk.length;
       if (size > limit) {
-        reject(Object.assign(new Error("요청 본문이 너무 큽니다."), { code: "body_too_large" }));
+        reject(Object.assign(new Error("Request body is too large."), { code: "body_too_large" }));
         req.destroy();
         return;
       }

@@ -9,16 +9,16 @@ const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 export async function handleMcp(res, req, settings, queue) {
   if (req.method === "DELETE") {
-    // 세션 종료 요청. 상태를 들고 있지 않으므로 그냥 받아 준다.
+    // Session termination request. No state is kept, so just accept it.
     res.writeHead(204, { ...CORS_HEADERS, "Mcp-Session-Id": "" });
     res.end();
     return;
   }
   if (req.method === "GET") {
-    // 이 서버는 서버→클라이언트 SSE 스트림을 열지 않는다. 규격상 405 로 알린다.
+    // This server never opens a server-to-client SSE stream. Per the spec, answer 405.
     return sendJson(
       res,
-      { jsonrpc: "2.0", error: { code: -32000, message: "SSE 스트림 없음. POST /mcp 로 요청하세요." }, id: null },
+      { jsonrpc: "2.0", error: { code: -32000, message: "No SSE stream. Send requests with POST /mcp." }, id: null },
       405,
       { Allow: "POST, DELETE" },
     );
@@ -52,7 +52,7 @@ export async function handleMcp(res, req, settings, queue) {
     const params = message.params || {};
 
     if (id === undefined) {
-      // 알림(notification)은 응답하지 않는다.
+      // Notifications get no response.
       continue;
     }
 
@@ -69,10 +69,10 @@ export async function handleMcp(res, req, settings, queue) {
               version: VERSION,
             },
             instructions:
-              "사용자의 피클(개인 AI 비서)에게 비동기로 요청을 보내는 도구입니다. " +
-              "ask_pickle 로 보내면 id 를 돌려주고, 피클의 답은 보통 몇 분 뒤에 옵니다. " +
-              "check_pickle_reply 로 id 의 답을 확인하고, list_pickle_messages 로 최근 요청·답을 봅니다. " +
-              "답이 아직 없으면 사용자에게 '피클이 아직 답하지 않았다'고 사실대로 말하세요.",
+              "Tools for sending asynchronous requests to the user's Pickle (personal AI assistant). " +
+              "ask_pickle returns an id, and Pickle usually replies a few minutes later. " +
+              "Use check_pickle_reply to check the reply for an id, and list_pickle_messages to see recent requests and replies. " +
+              "If there is no reply yet, tell the user plainly that Pickle has not replied yet.",
           }),
         );
       } else if (method === "ping") {
@@ -134,18 +134,18 @@ function toolDefinitions() {
   return [
     {
       name: "ask_pickle",
-      title: "피클에게 요청 보내기",
+      title: "Send a request to Pickle",
       description:
-        "사용자의 피클(개인 AI 비서)에게 비동기 요청을 보내고 메시지 id를 받습니다. " +
-        "피클은 즉시 답하지 않고 보통 몇 분 뒤에 답합니다. 받은 id로 check_pickle_reply를 불러 답을 확인하세요.",
+        "Sends an asynchronous request to the user's Pickle (personal AI assistant) and returns a message id. " +
+        "Pickle does not reply right away; it usually replies within a few minutes. Call check_pickle_reply with the id to get the reply.",
       inputSchema: {
         type: "object",
         properties: {
-          text: { type: "string", description: "피클에게 전달할 요청 내용" },
-          title: { type: "string", description: "목록에 보일 짧은 제목(선택)" },
+          text: { type: "string", description: "The request to pass to Pickle" },
+          title: { type: "string", description: "Short title shown in the list (optional)" },
           wait_seconds: {
             type: "number",
-            description: "답이 올 때까지 기다릴 초(0~25). 0이면 바로 id만 돌려줍니다.",
+            description: "Seconds to wait for a reply (0-25). 0 returns just the id right away.",
             minimum: 0,
             maximum: 25,
             default: 0,
@@ -158,17 +158,17 @@ function toolDefinitions() {
     },
     {
       name: "check_pickle_reply",
-      title: "피클 답장 확인",
+      title: "Check Pickle's reply",
       description:
-        "ask_pickle(또는 외부 앱)로 보낸 메시지 id의 상태와 답장을 확인합니다. " +
-        "wait_seconds를 주면 그 시간 동안 답을 기다립니다(최대 25초).",
+        "Checks the status and reply for a message id sent with ask_pickle (or by an external app). " +
+        "With wait_seconds, waits that long for a reply (up to 25 seconds).",
       inputSchema: {
         type: "object",
         properties: {
-          id: { type: "string", description: "ask_pickle이 돌려준 메시지 id (예: m_7f3a91ab)" },
+          id: { type: "string", description: "Message id returned by ask_pickle (e.g. m_7f3a91ab)" },
           wait_seconds: {
             type: "number",
-            description: "답이 올 때까지 기다릴 초(0~25).",
+            description: "Seconds to wait for a reply (0-25).",
             minimum: 0,
             maximum: 25,
             default: 0,
@@ -181,18 +181,18 @@ function toolDefinitions() {
     },
     {
       name: "list_pickle_messages",
-      title: "피클 메시지 목록",
-      description: "이 중계 서버 큐에 있는 요청과 답장 목록을 최근 순으로 봅니다.",
+      title: "List Pickle messages",
+      description: "Lists requests and replies in this relay server's queue, newest first.",
       inputSchema: {
         type: "object",
         properties: {
           status: {
             type: "string",
             enum: ["all", "pending", "answered"],
-            description: "가져올 상태 (기본 all)",
+            description: "Status to fetch (default all)",
             default: "all",
           },
-          limit: { type: "number", description: "최대 개수(1~100, 기본 20)", minimum: 1, maximum: 100, default: 20 },
+          limit: { type: "number", description: "Max count (1-100, default 20)", minimum: 1, maximum: 100, default: 20 },
         },
         additionalProperties: false,
       },
@@ -208,17 +208,17 @@ async function callTool(id, params, settings, queue) {
   try {
     if (name === "ask_pickle") {
       const text = str(args.text);
-      if (!text) return toolError(id, "text 가 필요합니다.");
+      if (!text) return toolError(id, "text is required.");
       let message = await addMessage(settings, queue, { from: "mcp", title: str(args.title).slice(0, 120), text });
       if (!message) return toolError(id, QUEUE_FULL);
       const wait = clampSeconds(args.wait_seconds);
       if (wait) message = (await waitForReply(settings, queue, message.id, wait)) || message;
 
       const lines = [
-        `요청을 피클에게 넘겼습니다. (id: ${message.id})`,
+        `Request sent to Pickle. (id: ${message.id})`,
         message.status === "answered"
-          ? `피클의 답장:\n${message.reply}`
-          : "피클은 아직 답하지 않았습니다. check_pickle_reply 로 id 를 다시 확인하세요.",
+          ? `Pickle's reply:\n${message.reply}`
+          : "Pickle has not replied yet. Check the id again with check_pickle_reply.",
       ];
       return toolResult(id, lines.join("\n\n"), {
         id: message.id,
@@ -229,22 +229,22 @@ async function callTool(id, params, settings, queue) {
 
     if (name === "check_pickle_reply") {
       const messageId = str(args.id);
-      if (!messageId) return toolError(id, "id 가 필요합니다.");
+      if (!messageId) return toolError(id, "id is required.");
       const wait = clampSeconds(args.wait_seconds);
       let message = await withQueue(settings, queue, async (state) => {
         const found = state.messages.find((m) => m.id === messageId);
         return found ? publicMessage(found) : null;
       });
       if (!message) {
-        return toolError(id, `id ${messageId} 메시지가 없습니다.`);
+        return toolError(id, `No message with id ${messageId}.`);
       }
       if (wait && message.status === "pending") {
         message = (await waitForReply(settings, queue, messageId, wait)) || message;
       }
       const text =
         message.status === "answered"
-          ? `피클의 답장:\n${message.reply}`
-          : "아직 답이 없습니다. 피클이 답하면 이 id 로 다시 확인할 수 있습니다.";
+          ? `Pickle's reply:\n${message.reply}`
+          : "No reply yet. Once Pickle replies, check again with this id.";
       return toolResult(id, text, {
         id: message.id,
         status: message.status,
@@ -283,7 +283,7 @@ async function callTool(id, params, settings, queue) {
                 (m.reply ? `\n    ↳ ${trim(m.reply, 160)}` : ""),
             )
             .join("\n")
-        : "큐에 메시지가 없습니다.";
+        : "The queue has no messages.";
       return toolResult(id, text, { count: messages.length, messages });
     }
 

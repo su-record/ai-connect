@@ -1,4 +1,4 @@
-"""메시지 경로 — 첫 화면, 동기화, 테스트 요청, 답장."""
+"""Message routes — first screen, sync, test request, reply."""
 
 import hashlib
 import os
@@ -18,7 +18,7 @@ bp = Blueprint("messages", __name__)
 
 @bp.get("/api/load")
 def load():
-    """모두가 함께 보는 첫 화면. 매번 달라지는 값(시각·난수)은 넣지 않는다."""
+    """The first screen everyone shares. Leave out values that change on every call (time, random)."""
     conn = db()
     saved = saved_settings(conn)
     state = read_state()
@@ -58,7 +58,7 @@ def sync():
         return jsonify(
             ok=False,
             reachable=False,
-            detail="중계 서버 URL이 설정되지 않았습니다.",
+            detail="Relay server URL is not set.",
             added=0,
             flushed=0,
             messages=messages,
@@ -69,7 +69,7 @@ def sync():
 
     if not result["ok"]:
         detail = (
-            "릴레이 응답 " + str(result["status"]) if result["status"] else (result["error"] or "연결 실패")
+            "Relay returned " + str(result["status"]) if result["status"] else (result["error"] or "Connection failed")
         )
         store_note(conn, "last_sync", {"at": now_iso(), "ok": False, "added": 0, "detail": detail})
         return jsonify(
@@ -88,9 +88,9 @@ def sync():
     conn.commit()
 
     flushed = flush_outbox(conn, url, token)
-    detail = "새 요청 " + str(added) + "건" if added else "새 요청 없음"
+    detail = "New requests: " + str(added) if added else "No new requests"
     if flushed:
-        detail += " · 응답 " + str(flushed) + "건 전송"
+        detail += " · replies sent: " + str(flushed)
     store_note(conn, "last_sync", {"at": now_iso(), "ok": True, "added": added, "detail": detail})
 
     messages = fetch_messages(conn)
@@ -109,12 +109,12 @@ def sync():
 
 @bp.post("/api/test-request")
 def test_request():
-    """중계 서버 없이 화면 흐름을 확인하려고 로컬에 요청을 하나 넣는다."""
+    """Insert one local request to check the screen flow without a relay server."""
     payload = get_json()
     text = str(payload.get("text") or "").strip()[:1000]
     if not text:
-        text = "테스트 요청 · 이 메시지를 피클이 처리하면 왕복 흐름이 닫힙니다."
-    title = str(payload.get("title") or "").strip()[:80] or "테스트 요청"
+        text = "Test request · once Pickle handles this message, the round trip is complete."
+    title = str(payload.get("title") or "").strip()[:80] or "Test request"
     conn = db()
     mid = "test-" + datetime.now().strftime("%m%d%H%M%S") + "-" + hashlib.sha1(os.urandom(8)).hexdigest()[:4]
     conn.execute(
@@ -129,17 +129,17 @@ def test_request():
 
 @bp.post("/api/reply")
 def reply():
-    """피클의 응답을 메시지에 붙이고, 중계 서버에 보낸다(못 보내면 발송 대기)."""
+    """Attach Pickle's reply to the message and send it to the relay server (queued in the outbox if sending fails)."""
     payload = get_json()
     mid = str(payload.get("id") or "").strip()
     text = str(payload.get("text") or "").strip()[:4000]
     if not mid or not text:
-        return jsonify(ok=False, detail="메시지 id와 응답 내용이 필요합니다."), 400
+        return jsonify(ok=False, detail="Message id and reply text are required."), 400
 
     conn = db()
     row = conn.execute("SELECT * FROM messages WHERE id = ?", (mid,)).fetchone()
     if row is None:
-        return jsonify(ok=False, detail="해당 메시지가 없습니다."), 404
+        return jsonify(ok=False, detail="Message not found."), 404
 
     url, token, _explicit = resolve(conn, payload)
     at = now_iso()
@@ -154,13 +154,13 @@ def reply():
         conn.commit()
         return jsonify(
             ok=True, delivered=False, status="done",
-            detail="데모 메시지 · 기기에만 기록했습니다",
+            detail="Demo message · saved on this device only",
             message=fetch_message(conn, mid),
         )
 
     blocked = relay_blocked(conn)
     if blocked or not url:
-        reason = blocked or "중계 서버 미설정"
+        reason = blocked or "Relay server not set"
         conn.execute("UPDATE messages SET status = 'queued', delivery = 'unsent' WHERE id = ?", (mid,))
         conn.execute(
             "INSERT INTO outbox (message_id, text, at, tries, last_error) VALUES (?, ?, ?, 0, ?) "
@@ -170,7 +170,7 @@ def reply():
         conn.commit()
         return jsonify(
             ok=True, delivered=False, status="queued",
-            detail=reason + " · 발송 대기에 두었습니다",
+            detail=reason + " · queued for sending",
             message=fetch_message(conn, mid),
         )
 
@@ -178,7 +178,7 @@ def reply():
     if ok:
         conn.execute("UPDATE messages SET status = 'done', delivery = 'relay' WHERE id = ?", (mid,))
         conn.execute("DELETE FROM outbox WHERE message_id = ?", (mid,))
-        message = "릴레이로 전송했습니다"
+        message = "Sent to the relay"
     else:
         conn.execute("UPDATE messages SET status = 'queued', delivery = 'retry' WHERE id = ?", (mid,))
         conn.execute(
@@ -187,7 +187,7 @@ def reply():
             "tries = tries + 1, last_error = excluded.last_error",
             (mid, text, at, detail),
         )
-        message = (detail or "전송 실패") + " · 발송 대기에 두었습니다"
+        message = (detail or "Send failed") + " · queued for sending"
     conn.commit()
 
     return jsonify(

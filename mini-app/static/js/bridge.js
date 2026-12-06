@@ -1,8 +1,8 @@
-/* AI 커넥트 화면 — 메시지 브릿지 — 목록, 동기화, 테스트 요청, 답장.
- * index.html 이 base → gate → active → bridge → main 순서로 불러온다. 파일끼리 맨 윗단 이름(state, $, api …)을 함께 쓴다. */
+/* AI Connect UI — message bridge: list, sync, test requests, replies.
+ * index.html loads them in order: base → gate → active → bridge → main. The files share top-level names (state, $, api …). */
 'use strict';
 
-/* ── 브릿지 ──────────────────────────────────────────── */
+/* ── Bridge ──────────────────────────────────────────── */
 
 function computeStats() {
   var pending = 0, done = 0;
@@ -20,9 +20,9 @@ function renderStats() {
 }
 
 function pill(status) {
-  var map = { pending: ['PENDING', 'pending', '피클 응답 대기'],
-              queued: ['QUEUED', 'queued', '발송 대기'],
-              done: ['DONE', 'done', '왕복 완료'] };
+  var map = { pending: ['PENDING', 'pending', 'Awaiting Pickle reply'],
+              queued: ['QUEUED', 'queued', 'In outbox'],
+              done: ['DONE', 'done', 'Round trip complete'] };
   var item = map[status] || map.pending;
   var node = el('span', 'pill ' + item[1], item[0]);
   node.title = item[2];
@@ -31,7 +31,7 @@ function pill(status) {
 
 function composer(m) {
   var box = el('div', 'composer');
-  var toggle = el('button', 'ghost small', '응답 작성');
+  var toggle = el('button', 'ghost small', 'Write reply');
   toggle.type = 'button';
   toggle.setAttribute('aria-expanded', 'false');
 
@@ -39,40 +39,40 @@ function composer(m) {
   panel.hidden = true;
 
   var ta = document.createElement('textarea');
-  ta.placeholder = '피클이 보낼 답 · 또는 위의 ‘피클에게 맡기기’로 처리';
+  ta.placeholder = 'Reply from Pickle · or use ‘Hand off to Pickle’ above';
   ta.rows = 3;
   ta.maxLength = 4000;
 
   var row = el('div', 'composer-row');
-  var send = el('button', 'primary small', '전송');
+  var send = el('button', 'primary small', 'Send');
   send.type = 'button';
   var note = el('span', 'hint mono', '');
 
   toggle.addEventListener('click', function () {
     panel.hidden = !panel.hidden;
     toggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
-    toggle.textContent = panel.hidden ? '응답 작성' : '닫기';
+    toggle.textContent = panel.hidden ? 'Write reply' : 'Close';
     if (!panel.hidden) { ta.focus(); }
   });
 
   send.addEventListener('click', function () {
     var text = ta.value.trim();
-    if (!text) { note.textContent = '내용을 입력하세요'; return; }
+    if (!text) { note.textContent = 'Enter a message'; return; }
     send.disabled = true;
-    send.textContent = '전송 중';
+    send.textContent = 'Sending';
     var payload = connPayload();
     payload.id = m.id;
     payload.text = text;
     api('POST', 'api/reply', payload).then(function (res) {
       send.disabled = false;
-      send.textContent = '전송';
+      send.textContent = 'Send';
       if (res && res.message) {
         applyMessage(res.message);
         renderLog();
         renderStats();
-        toast(res.detail || '기록했습니다');
+        toast(res.detail || 'Recorded');
       } else {
-        note.textContent = (res && res.detail) || '전송 실패';
+        note.textContent = (res && res.detail) || 'Send failed';
       }
     });
   });
@@ -117,7 +117,7 @@ function messageCard(m) {
     meta.appendChild(el('span', 'tag', label));
   }
   if (m.status === 'queued' && m.delivery) {
-    meta.appendChild(el('span', 'tag warn', m.delivery === 'retry' ? '재전송 대기' : '발송 대기'));
+    meta.appendChild(el('span', 'tag warn', m.delivery === 'retry' ? 'Awaiting retry' : 'In outbox'));
   }
   card.appendChild(meta);
 
@@ -179,12 +179,12 @@ function doSync(opts) {
   var act = state.activation || {};
   if (!act.active) { return Promise.resolve(); }
   if (act.demo) {
-    if (!opts.silent) { toast('테스트 모드에서는 동기화할 수 없습니다'); }
+    if (!opts.silent) { toast('Sync is unavailable in test mode'); }
     return Promise.resolve();
   }
   var payload = connPayload();
   if (!payload.relay_url) {
-    if (!opts.silent) { toast('연결 설정이 없습니다'); }
+    if (!opts.silent) { toast('No connection settings'); }
     return Promise.resolve();
   }
   if (!opts.silent) { setBusy(true); }
@@ -197,16 +197,16 @@ function doSync(opts) {
     }
     if (res && res.ok) {
       state.lastSync = { at: new Date().toISOString(), ok: true, detail: res.detail || '' };
-      setLed('on', '연결됨');
+      setLed('on', 'Connected');
       markConnected(true, res.detail || '');
-      $('#cSync').textContent = fmtTime(new Date().toISOString()) + ' · 정상';
-      if (!opts.silent) { toast(res.detail || '동기화 완료'); }
+      $('#cSync').textContent = fmtTime(new Date().toISOString()) + ' · OK';
+      if (!opts.silent) { toast(res.detail || 'Sync complete'); }
     } else {
       state.lastSync = { at: new Date().toISOString(), ok: false, detail: (res && res.detail) || '' };
-      setLed('err', '응답 없음');
+      setLed('err', 'No response');
       markConnected(false, (res && res.detail) || '');
-      $('#cSync').textContent = '실패 · ' + ((res && res.detail) || '연결 실패');
-      if (!opts.silent) { toast((res && res.detail) || '중계 서버에 닿지 못했습니다'); }
+      $('#cSync').textContent = 'Failed · ' + ((res && res.detail) || 'Connection failed');
+      if (!opts.silent) { toast((res && res.detail) || 'Could not reach the relay server'); }
     }
   });
 }
@@ -216,7 +216,7 @@ function setBusy(flag) {
     var b = $(sel);
     if (!b) { return; }
     b.disabled = flag;
-    if (sel === '#btnSync') { b.textContent = flag ? '동기화 중' : '동기화'; }
+    if (sel === '#btnSync') { b.textContent = flag ? 'Syncing' : 'Sync'; }
     else { b.classList.toggle('spin', flag); }
   });
 }
@@ -231,9 +231,9 @@ function addTestRequest() {
       state.messages = Array.isArray(res.messages) ? res.messages : state.messages;
       renderLog();
       renderStats();
-      toast('테스트 요청을 넣었습니다');
+      toast('Test request added');
     } else {
-      toast((res && res.detail) || '넣지 못했습니다');
+      toast((res && res.detail) || 'Could not add a test request');
     }
   });
 }

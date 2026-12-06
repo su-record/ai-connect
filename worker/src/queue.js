@@ -1,16 +1,16 @@
 /**
- * Durable Object — 토큰 하나가 큐 하나.
+ * Durable Object — one queue per token.
  *
- * 메시지마다 저장 칸 하나("m:<id>")에 담는다. 예전 판은 메시지 전부를 "state" 한 칸에 담았는데,
- * 칸 하나는 8MB 를 넘을 수 없어서 긴 요청·답장이 쌓이면 그 큐가 더는 저장되지 않았다.
- * 예전 칸이 남아 있으면 처음 열릴 때 한 번 옮긴다.
+ * Each message gets its own storage key ("m:<id>"). Older versions kept every message under a single "state" key,
+ * but one key cannot exceed 8MB, so once long requests and replies piled up the queue could no longer be saved.
+ * If the old key is still there, it is migrated once on first open.
  */
 
 const MAX_MESSAGES = 300;
 export const MAX_PENDING = 200;
 export const MAX_TEXT = 8000;
 const PREFIX = "m:";
-const BATCH = 128; // put·delete 한 번에 넘길 수 있는 키 수 상한
+const BATCH = 128; // max keys per put/delete call
 
 export class PickleQueue {
   constructor(state, env) {
@@ -40,7 +40,7 @@ export class PickleQueue {
     return id ? (await this.state.storage.get(PREFIX + id)) || null : null;
   }
 
-  // 답한 메시지가 많아지면 오래 전에 답한 것부터 지운다. 답하지 않은 요청은 지우지 않는다.
+  // When answered messages pile up, delete the ones answered longest ago first. Unanswered requests are never deleted.
   async trim(messages) {
     const extra = messages.length - MAX_MESSAGES;
     if (extra <= 0) return;
@@ -83,7 +83,7 @@ export class PickleQueue {
       const message = {
         id,
         from: str(payload.from) || "app",
-        title: str(payload.title) || "앱 요청",
+        title: str(payload.title) || "App request",
         text: str(payload.text).slice(0, MAX_TEXT),
         status: "pending",
         reply: null,
@@ -155,7 +155,7 @@ function str(value) {
   return "";
 }
 
-// 피클이 보내는 시각은 "+09:00" 같은 오프셋이 붙을 수 있어 글자 비교 대신 시각으로 비교한다.
+// Pickle may send timestamps with offsets like "+09:00", so compare them as times, not strings.
 function timeOf(value) {
   return Date.parse(value || "") || 0;
 }

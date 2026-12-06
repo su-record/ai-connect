@@ -1,12 +1,12 @@
 /**
- * Worker 단위 테스트 — 의존성 없이 `node test/worker.test.js` 로 실행.
+ * Worker unit tests — run with `node test/worker.test.js`, no dependencies.
  *
- * 확인하는 것
+ * What it checks
  *  · /health, CORS, 401
- *  · /api/ask → /api/pickle/inbox → /api/pickle/reply → /api/status 왕복
- *  · mini-app/app.py 가 읽는 키(id·title·text·at·from) 그대로인지
+ *  · /api/ask → /api/pickle/inbox → /api/pickle/reply → /api/status round trip
+ *  · the keys mini-app/app.py reads (id·title·text·at·from) stay the same
  *  · /mcp initialize·tools/list·tools/call
- *  · /openapi.json (servers[0].url 이 요청 origin 인지)
+ *  · /openapi.json (servers[0].url is the request origin)
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ import { makeEnv, call } from "./fake-env.js";
 const OPEN = () => makeEnv();
 const LOCKED = () => makeEnv({ tokens: ["secret-token"] });
 
-test("GET /health — 200 과 서비스 이름", async () => {
+test("GET /health — 200 and service name", async () => {
   const res = await call(worker, OPEN(), "/health");
   assert.equal(res.status, 200);
   assert.equal(res.data.ok, true);
@@ -31,7 +31,7 @@ test("CORS preflight — OPTIONS 204", async () => {
   assert.match(res.headers.get("access-control-allow-headers"), /Authorization/i);
 });
 
-test("토큰이 걸리면 헤더 없이는 401", async () => {
+test("with a token set, no header means 401", async () => {
   const env = LOCKED();
   const denied = await call(worker, env, "/api/pickle/inbox");
   assert.equal(denied.status, 401);
@@ -48,17 +48,17 @@ test("토큰이 걸리면 헤더 없이는 401", async () => {
   assert.equal(wrong.status, 401);
 });
 
-test("쿼리 토큰도 받는다 (?token=)", async () => {
+test("accepts a query token too (?token=)", async () => {
   const res = await call(worker, LOCKED(), "/api/pickle/inbox?token=secret-token");
   assert.equal(res.status, 200);
 });
 
-test("토큰마다 큐가 분리된다", async () => {
+test("each token gets its own queue", async () => {
   const env = makeEnv({ tokens: ["a-token", "b-token"] });
   await call(worker, env, "/api/ask", {
     method: "POST",
     headers: { Authorization: "Bearer a-token" },
-    body: { text: "A 큐에만" },
+    body: { text: "A queue only" },
   });
   const inboxB = await call(worker, env, "/api/pickle/inbox", {
     headers: { Authorization: "Bearer b-token" },
@@ -71,12 +71,12 @@ test("토큰마다 큐가 분리된다", async () => {
   assert.equal(inboxA.data.count, 1);
 });
 
-test("왕복: ask → inbox → reply → status", async () => {
+test("round trip: ask → inbox → reply → status", async () => {
   const env = OPEN();
 
   const asked = await call(worker, env, "/api/ask", {
     method: "POST",
-    body: { text: "빌드 스크립트 봐 줘", title: "빌드" },
+    body: { text: "Take a look at the build script", title: "Build" },
   });
   assert.equal(asked.status, 202);
   assert.equal(asked.data.ok, true);
@@ -86,17 +86,17 @@ test("왕복: ask → inbox → reply → status", async () => {
   const inbox = await call(worker, env, "/api/pickle/inbox");
   assert.equal(inbox.data.count, 1);
   const item = inbox.data.messages[0];
-  // mini-app/app.py 의 upsert_relay 가 읽는 키들
+  // keys read by upsert_relay in mini-app/app.py
   assert.equal(item.id, id);
-  assert.equal(item.title, "빌드");
-  assert.equal(item.text, "빌드 스크립트 봐 줘");
+  assert.equal(item.title, "Build");
+  assert.equal(item.text, "Take a look at the build script");
   assert.equal(item.from, "app");
   assert.ok(!Number.isNaN(Date.parse(item.at)));
   assert.equal(item.status, "pending");
 
   const replied = await call(worker, env, "/api/pickle/reply", {
     method: "POST",
-    body: { id, text: "서명 스크립트는 통과. notarize 단계만 봐." },
+    body: { id, text: "Signing script passes. Just check the notarize step." },
   });
   assert.equal(replied.status, 200);
   assert.equal(replied.data.ok, true);
@@ -107,15 +107,15 @@ test("왕복: ask → inbox → reply → status", async () => {
   assert.match(status.data.reply, /notarize/);
 
   const after = await call(worker, env, "/api/pickle/inbox");
-  assert.equal(after.data.count, 0, "답한 요청은 인박스에서 빠진다");
+  assert.equal(after.data.count, 0, "answered requests leave the inbox");
 
   const all = await call(worker, env, "/api/pickle/inbox?include=all");
   assert.equal(all.data.count, 1);
 });
 
-test("경로형 조회 /api/ask/:id 와 없는 id", async () => {
+test("path lookup /api/ask/:id and unknown id", async () => {
   const env = OPEN();
-  const asked = await call(worker, env, "/api/ask", { method: "POST", body: { text: "안녕" } });
+  const asked = await call(worker, env, "/api/ask", { method: "POST", body: { text: "hello" } });
   const viaPath = await call(worker, env, `/api/ask/${asked.data.id}`);
   assert.equal(viaPath.data.id, asked.data.id);
 
@@ -129,12 +129,12 @@ test("경로형 조회 /api/ask/:id 와 없는 id", async () => {
   assert.equal(badReply.status, 404);
 });
 
-test("reply 는 text 대신 reply 키, at 을 줘도 받는다 (app.py 형식)", async () => {
+test("reply accepts a reply key instead of text, plus an at field (app.py format)", async () => {
   const env = OPEN();
-  const asked = await call(worker, env, "/api/ask", { method: "POST", body: { text: "질문" } });
+  const asked = await call(worker, env, "/api/ask", { method: "POST", body: { text: "question" } });
   const res = await call(worker, env, "/api/pickle/reply", {
     method: "POST",
-    body: { id: asked.data.id, text: "답", at: "2026-12-06T10:00:00+09:00", status: "done" },
+    body: { id: asked.data.id, text: "answer", at: "2026-12-06T10:00:00+09:00", status: "done" },
   });
   assert.equal(res.status, 200);
   const status = await call(worker, env, `/api/status?id=${asked.data.id}`);
@@ -142,22 +142,22 @@ test("reply 는 text 대신 reply 키, at 을 줘도 받는다 (app.py 형식)",
   assert.equal(status.data.status === "answered", true);
 });
 
-test("messages 목록과 목록 필터", async () => {
+test("messages list and filters", async () => {
   const env = OPEN();
-  await call(worker, env, "/api/ask", { method: "POST", body: { text: "하나" } });
-  const second = await call(worker, env, "/api/ask", { method: "POST", body: { text: "둘" } });
+  await call(worker, env, "/api/ask", { method: "POST", body: { text: "one" } });
+  const second = await call(worker, env, "/api/ask", { method: "POST", body: { text: "two" } });
   await call(worker, env, "/api/pickle/reply", {
     method: "POST",
-    body: { id: second.data.id, text: "둘 답" },
+    body: { id: second.data.id, text: "reply to two" },
   });
 
   const pending = await call(worker, env, "/api/messages?status=pending");
   assert.equal(pending.data.count, 1);
-  assert.equal(pending.data.messages[0].text, "하나");
+  assert.equal(pending.data.messages[0].text, "one");
 
   const answered = await call(worker, env, "/api/messages?status=answered");
   assert.equal(answered.data.count, 1);
-  assert.equal(answered.data.messages[0].reply, "둘 답");
+  assert.equal(answered.data.messages[0].reply, "reply to two");
 });
 
 test("MCP initialize · tools/list", async () => {
@@ -184,7 +184,7 @@ test("MCP initialize · tools/list", async () => {
   assert.deepEqual(names, ["ask_pickle", "check_pickle_reply", "list_pickle_messages"]);
 });
 
-test("MCP 알림은 202 로 받고 응답하지 않는다", async () => {
+test("MCP notifications get 202 and no response", async () => {
   const res = await call(worker, OPEN(), "/mcp", {
     method: "POST",
     body: { jsonrpc: "2.0", method: "notifications/initialized" },
@@ -202,7 +202,7 @@ test("MCP tools/call — ask_pickle → check_pickle_reply → list", async () =
       jsonrpc: "2.0",
       id: 10,
       method: "tools/call",
-      params: { name: "ask_pickle", arguments: { text: "내일 일정 정리해 줘", title: "일정" } },
+      params: { name: "ask_pickle", arguments: { text: "Summarize tomorrow's schedule", title: "Schedule" } },
     },
   });
   assert.equal(asked.data.result.isError, false);
@@ -210,10 +210,10 @@ test("MCP tools/call — ask_pickle → check_pickle_reply → list", async () =
   assert.match(id, /^m_/);
   assert.equal(asked.data.result.structuredContent.status, "pending");
 
-  // 피클이 답한 상황
+  // Pickle has replied
   await call(worker, env, "/api/pickle/reply", {
     method: "POST",
-    body: { id, text: "내일 10시 미팅 하나야." },
+    body: { id, text: "One meeting at 10 tomorrow." },
   });
 
   const checked = await call(worker, env, "/mcp", {
@@ -226,7 +226,7 @@ test("MCP tools/call — ask_pickle → check_pickle_reply → list", async () =
     },
   });
   assert.equal(checked.data.result.structuredContent.status, "answered");
-  assert.match(checked.data.result.content[0].text, /10시 미팅/);
+  assert.match(checked.data.result.content[0].text, /meeting at 10/);
 
   const list = await call(worker, env, "/mcp", {
     method: "POST",
@@ -240,7 +240,7 @@ test("MCP tools/call — ask_pickle → check_pickle_reply → list", async () =
   assert.equal(list.data.result.structuredContent.count, 1);
 });
 
-test("MCP 모르는 메서드·도구는 오류", async () => {
+test("MCP unknown methods and tools are errors", async () => {
   const env = OPEN();
   const unknown = await call(worker, env, "/mcp", {
     method: "POST",
@@ -255,12 +255,12 @@ test("MCP 모르는 메서드·도구는 오류", async () => {
   assert.equal(badTool.data.error.code, -32602);
 });
 
-test("MCP GET 은 405 (SSE 없음)", async () => {
+test("MCP GET is 405 (no SSE)", async () => {
   const res = await call(worker, OPEN(), "/mcp");
   assert.equal(res.status, 405);
 });
 
-test("GET /openapi.json — servers[0].url 이 요청 origin", async () => {
+test("GET /openapi.json — servers[0].url is the request origin", async () => {
   const res = await call(worker, OPEN(), "/openapi.json");
   assert.equal(res.status, 200);
   assert.equal(res.data.openapi, "3.1.0");
@@ -268,14 +268,14 @@ test("GET /openapi.json — servers[0].url 이 요청 origin", async () => {
   assert.ok(res.data.paths["/api/ask"].post.operationId);
   assert.ok(res.data.paths["/api/status"].get.operationId);
   assert.ok(res.data.paths["/api/messages"].get.operationId);
-  // ChatGPT Actions 는 operationId 가 중복되면 거절한다.
+  // ChatGPT Actions rejects duplicate operationIds.
   const ids = Object.values(res.data.paths)
     .flatMap((path) => Object.values(path))
     .map((op) => op.operationId);
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("없는 주소는 404 JSON", async () => {
+test("unknown path is 404 JSON", async () => {
   const res = await call(worker, OPEN(), "/nope");
   assert.equal(res.status, 404);
   assert.equal(res.data.error, "not_found");

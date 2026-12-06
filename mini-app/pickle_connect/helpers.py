@@ -1,4 +1,4 @@
-"""작은 도우미 — 시각, 오류 문구, 주소 정리, 저장값 파일 읽기."""
+"""Small helpers — timestamps, error messages, URL cleanup, reading the saved state file."""
 
 import json
 import os
@@ -11,29 +11,29 @@ def now_iso():
 
 
 def short_error(exc):
-    """화면에 그대로 보여 줄 수 있게 짧게. 영어 스택 대신 무슨 일인지 먼저."""
+    """Short enough to show on screen as is. Say what happened first, not a raw stack trace."""
     name = exc.__class__.__name__
     friendly = {
-        "ConnectionError": "연결할 수 없음",
-        "ConnectTimeout": "연결 시간 초과",
-        "ReadTimeout": "응답 시간 초과",
-        "Timeout": "응답 시간 초과",
-        "SSLError": "TLS 오류",
-        "InvalidURL": "주소 형식 오류",
-        "MissingSchema": "주소 형식 오류",
-        "InvalidSchema": "주소 형식 오류",
+        "ConnectionError": "Cannot connect",
+        "ConnectTimeout": "Connection timed out",
+        "ReadTimeout": "Response timed out",
+        "Timeout": "Response timed out",
+        "SSLError": "TLS error",
+        "InvalidURL": "Invalid address",
+        "MissingSchema": "Invalid address",
+        "InvalidSchema": "Invalid address",
     }.get(name)
     if friendly:
         return friendly + " (" + name + ")"
     return name + ": " + (str(exc) or name)[:180]
 
 
-# 주소 칸에 실수로 붙여 넣은 중계 서버의 문 경로. 떼어 내고 서버 주소만 남긴다.
+# Relay server endpoint paths pasted into the address field by mistake. Strip them and keep only the server address.
 _RELAY_PATH = re.compile(r"/(health|mcp|openapi\.json|api(/.*)?)$", re.IGNORECASE)
 
 
 def norm_url(url):
-    """http(s) 주소만 받는다. 스킴이 없으면 https 로 보고, 대소문자는 가리지 않는다."""
+    """Accept only http(s) URLs. Assume https when the scheme is missing; the scheme is case-insensitive."""
     url = (url or "").strip()
     if not url:
         return ""
@@ -63,7 +63,7 @@ def _unquote_value(value):
 
 
 def read_state():
-    """미니앱에 저장된 값(STATE_FILE)을 읽는다. 없거나 깨져도 조용히 넘어간다."""
+    """Read the values the mini app saved (STATE_FILE). Quietly skip a missing or broken file."""
     path = os.environ.get("STATE_FILE")
     if not path or not os.path.exists(path):
         return {}

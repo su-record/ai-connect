@@ -1,10 +1,10 @@
 /**
- * 테스트용 가짜 Cloudflare 환경.
- * 실제 Durable Object 없이 PickleQueue 인스턴스를 메모리 저장소에 붙여 씁니다.
+ * Fake Cloudflare environment for tests.
+ * Runs PickleQueue instances on in-memory storage instead of a real Durable Object.
  */
 import { PickleQueue } from "../src/index.js";
 
-// 실제 DO 저장소처럼 put·delete 는 여러 키를 한 번에 받고(최대 128), list 는 prefix 로 거른다.
+// Like real DO storage, put/delete take several keys at once (up to 128) and list filters by prefix.
 function memoryStorage() {
   const map = new Map();
   return {
@@ -14,12 +14,12 @@ function memoryStorage() {
     },
     async put(key, value) {
       const entries = typeof key === "object" ? Object.entries(key) : [[key, value]];
-      if (entries.length > 128) throw new Error("put: 한 번에 128개를 넘길 수 없음");
+      if (entries.length > 128) throw new Error("put: cannot pass more than 128 keys at once");
       for (const [k, v] of entries) map.set(k, structuredClone(v));
     },
     async delete(key) {
       const keys = Array.isArray(key) ? key : [key];
-      if (keys.length > 128) throw new Error("delete: 한 번에 128개를 넘길 수 없음");
+      if (keys.length > 128) throw new Error("delete: cannot pass more than 128 keys at once");
       let count = 0;
       for (const k of keys) count += map.delete(k) ? 1 : 0;
       return Array.isArray(key) ? count : count > 0;
@@ -30,7 +30,7 @@ function memoryStorage() {
   };
 }
 
-// 구독 키 저장소(KV) 흉내. records: { "vica_...": "active" }
+// Mock subscription key store (KV). records: { "vica_...": "active" }
 function memoryKv(records) {
   return {
     async get(key, type) {
@@ -68,10 +68,10 @@ export function makeEnv({ tokens = [], subscriptions = null } = {}) {
     },
   };
 
-  const env = { QUEUES: namespace, RELAY_NAME: "pickle-connect-relay" };
+  const env = { QUEUES: namespace, RELAY_NAME: "ai-connect-relay" };
   if (tokens.length) env.RELAY_TOKENS = tokens.join(",");
   if (subscriptions) env.SUBSCRIPTIONS = memoryKv(subscriptions);
-  // 시험에서 큐 저장소를 직접 들여다보거나 예전 형식을 심을 때 쓴다(열거되지 않게 둔다).
+  // Lets tests inspect queue storage directly or seed the old format (kept non-enumerable).
   Object.defineProperty(env, "storageOf", {
     value(name) {
       namespace.get(name);

@@ -3,20 +3,20 @@
   "info": {
     "title": "AI Connect Relay",
     "version": "1.1.0",
-    "description": "사용자의 피클(개인 AI 비서)에게 비동기로 요청을 보내고 답장을 확인하는 중계 서버입니다. askPickle 로 보내면 id 를 받고, checkPickleReply 로 답장을 폴링합니다. 피클의 답은 보통 몇 분 걸립니다."
+    "description": "A relay server for sending asynchronous requests to the user's Pickle (personal AI assistant) and checking replies. Send with askPickle to get an id, then poll checkPickleReply for the reply. Pickle usually takes a few minutes to reply."
   },
   "servers": [
     {
-      "url": "https://pickle-connect-relay.YOUR-SUBDOMAIN.workers.dev",
-      "description": "본인 중계 서버 주소로 바꾸세요. (worker/ 를 배포하면 나오는 주소, 또는 https://vica.torylabs.dev)"
+      "url": "https://ai-connect-relay.YOUR-SUBDOMAIN.workers.dev",
+      "description": "Replace with your own relay server URL (the URL you get from deploying worker/, or https://vica.torylabs.dev)."
     }
   ],
   "paths": {
     "/api/ask": {
       "post": {
         "operationId": "askPickle",
-        "summary": "피클에게 요청 보내기",
-        "description": "피클에게 비동기 요청을 넣고 메시지 id를 받습니다. 답장은 즉시 오지 않으며 보통 몇 분 걸립니다.",
+        "summary": "Send a request to Pickle",
+        "description": "Queues an asynchronous request for Pickle and returns a message id. The reply does not come right away; it usually takes a few minutes.",
         "requestBody": {
           "required": true,
           "content": {
@@ -24,8 +24,8 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "text": { "type": "string", "description": "피클에게 전달할 요청 내용" },
-                  "title": { "type": "string", "description": "목록에 보일 짧은 제목(선택)" }
+                  "text": { "type": "string", "description": "The request to pass to Pickle" },
+                  "title": { "type": "string", "description": "Short title shown in the list (optional)" }
                 },
                 "required": ["text"]
               }
@@ -34,7 +34,7 @@
         },
         "responses": {
           "202": {
-            "description": "요청 접수",
+            "description": "Request accepted",
             "content": {
               "application/json": {
                 "schema": {
@@ -61,28 +61,28 @@
               }
             }
           },
-          "400": { "description": "text 가 없음" },
-          "401": { "description": "토큰 필요" }
+          "400": { "description": "Missing text" },
+          "401": { "description": "Token required" }
         }
       }
     },
     "/api/status": {
       "get": {
         "operationId": "checkPickleReply",
-        "summary": "피클 답장 확인",
-        "description": "요청 id의 상태와 피클의 답장을 확인합니다. status가 answered 이면 reply에 답이 들어 있습니다.",
+        "summary": "Check Pickle's reply",
+        "description": "Checks the status of a request id and Pickle's reply. When status is answered, reply holds the answer.",
         "parameters": [
           {
             "name": "id",
             "in": "query",
             "required": true,
-            "description": "askPickle 이 돌려준 메시지 id",
+            "description": "Message id returned by askPickle",
             "schema": { "type": "string" }
           }
         ],
         "responses": {
           "200": {
-            "description": "메시지 상태",
+            "description": "Message status",
             "content": {
               "application/json": {
                 "schema": {
@@ -103,16 +103,16 @@
               }
             }
           },
-          "404": { "description": "해당 id 없음" },
-          "401": { "description": "토큰 필요" }
+          "404": { "description": "No such id" },
+          "401": { "description": "Token required" }
         }
       }
     },
     "/api/messages": {
       "get": {
         "operationId": "listPickleMessages",
-        "summary": "피클 메시지 목록",
-        "description": "최근 요청과 답장을 최신 순으로 봅니다. status 로 pending/answered/all 을 고를 수 있습니다.",
+        "summary": "List Pickle messages",
+        "description": "Lists recent requests and replies, newest first. Use status to pick pending/answered/all.",
         "parameters": [
           {
             "name": "status",
@@ -129,7 +129,7 @@
         ],
         "responses": {
           "200": {
-            "description": "메시지 목록",
+            "description": "Message list",
             "content": {
               "application/json": {
                 "schema": {
@@ -158,18 +158,18 @@
               }
             }
           },
-          "401": { "description": "토큰 필요" }
+          "401": { "description": "Token required" }
         }
       }
     },
     "/health": {
       "get": {
         "operationId": "relayHealth",
-        "summary": "중계 서버 상태",
-        "description": "중계 서버가 살아 있는지 확인합니다.",
+        "summary": "Relay server status",
+        "description": "Checks whether the relay server is up.",
         "responses": {
           "200": {
-            "description": "정상",
+            "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
@@ -194,7 +194,7 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "중계 서버에 RELAY_TOKEN 을 걸었을 때만 필요합니다. 토큰을 걸지 않은 개인 모드에서는 비워 두세요."
+        "description": "Only needed when the relay server has RELAY_TOKEN set. Leave it empty in personal mode with no token."
       }
     }
   }

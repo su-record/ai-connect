@@ -4,14 +4,14 @@ worker/.wrangler/
 worker/.dev.vars
 worker/dist/
 
-# Node 서버 (server/) — 런타임 큐 데이터는 커밋하지 않는다
+# Node server (server/) — don't commit runtime queue data
 server/data/
 server/node_modules/
 
 # MCP
 mcp/node_modules/
 
-# 미니앱 런타임
+# Mini app runtime
 bridge.db
 bridge.db-journal
 *.sqlite

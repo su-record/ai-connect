@@ -1,5 +1,5 @@
 /**
- * Node 중계 서버 MCP 시험 — /mcp initialize·tools/list·tools/call·알림·오류·405/204.
+ * Node relay server MCP tests — /mcp initialize, tools/list, tools/call, notifications, errors, 405/204.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ test("MCP initialize · tools/list", async (t) => {
   assert.equal(list.headers.get("mcp-protocol-version"), "2025-03-26");
 });
 
-test("MCP 알림은 202 로 받고 응답하지 않는다", async (t) => {
+test("MCP notifications get 202 and no response", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
@@ -56,7 +56,7 @@ test("MCP tools/call — ask_pickle → check_pickle_reply → list", async (t) 
       jsonrpc: "2.0",
       id: 10,
       method: "tools/call",
-      params: { name: "ask_pickle", arguments: { text: "내일 일정 정리해 줘", title: "일정" } },
+      params: { name: "ask_pickle", arguments: { text: "Summarize tomorrow's schedule", title: "Schedule" } },
     },
   });
   assert.equal(asked.data.result.isError, false);
@@ -64,10 +64,10 @@ test("MCP tools/call — ask_pickle → check_pickle_reply → list", async (t) 
   assert.match(id, /^m_/);
   assert.equal(asked.data.result.structuredContent.status, "pending");
 
-  // 피클이 답한 상황
+  // Pickle has replied
   await call(relay.base, "/api/pickle/reply", {
     method: "POST",
-    body: { id, text: "내일 10시 미팅 하나야." },
+    body: { id, text: "One meeting at 10 tomorrow." },
   });
 
   const checked = await call(relay.base, "/mcp", {
@@ -80,7 +80,7 @@ test("MCP tools/call — ask_pickle → check_pickle_reply → list", async (t) 
     },
   });
   assert.equal(checked.data.result.structuredContent.status, "answered");
-  assert.match(checked.data.result.content[0].text, /10시 미팅/);
+  assert.match(checked.data.result.content[0].text, /meeting at 10/);
 
   const list = await call(relay.base, "/mcp", {
     method: "POST",
@@ -94,7 +94,7 @@ test("MCP tools/call — ask_pickle → check_pickle_reply → list", async (t) 
   assert.equal(list.data.result.structuredContent.count, 1);
 });
 
-test("MCP wait_seconds — 피클이 그 사이에 답하면 기다렸다가 답을 돌려준다", async (t) => {
+test("MCP wait_seconds — if Pickle replies in the meantime, waits and returns the reply", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
@@ -104,21 +104,21 @@ test("MCP wait_seconds — 피클이 그 사이에 답하면 기다렸다가 답
       jsonrpc: "2.0",
       id: 20,
       method: "tools/call",
-      params: { name: "ask_pickle", arguments: { text: "기다려 줄래", wait_seconds: 10 } },
+      params: { name: "ask_pickle", arguments: { text: "can you wait", wait_seconds: 10 } },
     },
   });
   await new Promise((resolve) => setTimeout(resolve, 400));
 
   const inbox = await call(relay.base, "/api/pickle/inbox");
   const id = inbox.data.messages[0].id;
-  await call(relay.base, "/api/pickle/reply", { method: "POST", body: { id, text: "바로 답" } });
+  await call(relay.base, "/api/pickle/reply", { method: "POST", body: { id, text: "quick reply" } });
 
   const result = await waiting;
   assert.equal(result.data.result.structuredContent.status, "answered");
-  assert.equal(result.data.result.structuredContent.reply, "바로 답");
+  assert.equal(result.data.result.structuredContent.reply, "quick reply");
 });
 
-test("MCP 모르는 메서드·도구·깨진 JSON", async (t) => {
+test("MCP unknown methods, tools and malformed JSON", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
@@ -149,7 +149,7 @@ test("MCP 모르는 메서드·도구·깨진 JSON", async (t) => {
   assert.equal(batch.data.length, 2);
 });
 
-test("MCP GET 은 405 (SSE 없음), DELETE 는 204", async (t) => {
+test("MCP GET is 405 (no SSE), DELETE is 204", async (t) => {
   const relay = await startRelay();
   t.after(() => relay.cleanup());
 
