@@ -121,15 +121,16 @@ claude mcp add --transport http pickle-connect https://<worker>/mcp \
 - 메시지: `id`, `from`, `title`, `text`, `status`(`pending`/`answered`), `at`, `reply`, `reply_at`.
 - 별도 KV·D1·R2 는 쓰지 않습니다. 바인딩은 `QUEUES` 하나뿐이라 무료 플랜 한도 안에서 돌아갑니다.
 
-## `torylabs.dev` 호스팅 서버와의 호환
+## 배포 절차 · 호스팅 서버와의 관계
 
-이 Worker 는 `https://vica.torylabs.dev` 가 제공하는 인박스 규격(`/health`,
-`/api/pickle/inbox`, `/api/pickle/reply`)을 그대로 따릅니다. 그래서
-- 미니앱의 **개인 서버** 칸에 이 Worker 주소를 넣어도,
-- **월 구독** 모드로 `vica.torylabs.dev` 에 토큰만 넣어도
+이 Worker 는 미니앱이 기대하는 인박스 규격(`/health`, `/api/pickle/inbox`, `/api/pickle/reply`)을
+그대로 구현합니다. 그래서 미니앱의 **개인 서버** 칸에 이 Worker 주소를 넣으면 바로 붙고,
+호스팅 서버(`https://vica.torylabs.dev`)를 쓰는 **월 구독** 모드와도 같은 화면·같은 코드로 동작합니다.
 
-같은 화면·같은 코드로 동작합니다. 추가로 이 Worker 는 `/mcp` 와 `/openapi.json` 까지 열어
-두어서 외부 AI 앱이 바로 붙을 수 있습니다.
+배포 절차는 Tory Labs 연결 서버 구축 가이드(`https://torylabs.dev/ko/relay`)와 같습니다:
+`npx wrangler login` → `npx wrangler deploy`, 나온 주소를 **경로 없이**(`/ws` 같은 것 붙이지 않고) 넣습니다.
+
+추가로 이 Worker 는 `/mcp` 와 `/openapi.json` 까지 열어 두어서 외부 AI 앱이 바로 붙을 수 있습니다.
 
 ## 로컬 테스트
 
