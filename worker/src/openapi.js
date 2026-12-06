@@ -21,7 +21,7 @@ export function openapiSpec(origin, version) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "Pickle Connect Relay",
+      title: "AI Connect Relay",
       version,
       description:
         "사용자의 피클(개인 AI 비서)에게 비동기로 요청을 보내고 답장을 확인하는 중계 서버입니다. " +

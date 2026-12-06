@@ -1,4 +1,4 @@
-# 피클 커넥트 중계 서버 — 한 줄 실행
+# AI 커넥트 중계 서버 — 한 줄 실행
 #
 #   docker compose up -d
 #   curl http://localhost:8787/health

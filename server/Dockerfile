@@ -1,4 +1,4 @@
-# 피클 커넥트 중계 서버 — 일반 Node.js
+# AI 커넥트 중계 서버 — 일반 Node.js
 # 외부 npm 패키지가 없어서 `npm install` 없이 그대로 실행됩니다.
 FROM node:20-alpine
 

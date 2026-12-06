@@ -1,4 +1,4 @@
-/* 피클 커넥트 화면 — STEP 2 활성 화면 — 연결된 서버 정보 표시.
+/* AI 커넥트 화면 — STEP 2 활성 화면 — 연결된 서버 정보 표시.
  * index.html 이 base → gate → active → bridge → main 순서로 불러온다. 파일끼리 맨 윗단 이름(state, $, api …)을 함께 쓴다. */
 'use strict';
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0f1614">
-<title>피클 커넥트</title>
+<title>AI 커넥트</title>
 <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
@@ -15,7 +15,7 @@
     <div class="brand">
       <span class="led" id="led" aria-hidden="true"></span>
       <div class="brand-text">
-        <b>PICKLE CONNECT</b>
+        <b>AI CONNECT</b>
         <span>relay bridge · app ⇄ pickle</span>
       </div>
     </div>
@@ -73,7 +73,7 @@
     <div class="assist" id="byosAssist">
       <b>아직 개인 서버가 없나요?</b>
       <p>Cloudflare Worker 하나면 됩니다. 피클에게 구축을 맡기면 내 Cloudflare 계정에 배포하고, 끝난 뒤 주소를 위 칸에 채워 줍니다.</p>
-      <a class="pickle-call" href="prompt:내 Cloudflare 계정으로 피클 커넥트용 중계 서버 만들어서 URL 연결해 줘">
+      <a class="pickle-call" href="prompt:내 Cloudflare 계정으로 AI 커넥트용 중계 서버 만들어서 URL 연결해 줘">
         <span class="dot"></span>
         <span class="pc-text">
           <b>피클에게 Cloudflare 서버 구축 맡기기</b>
@@ -105,7 +105,7 @@
       </button>
       <p class="issue-note" id="issueNote">
         토큰 발급 페이지를 준비하고 있습니다. 열리면 이 버튼이 자동으로 켜지고, 받은 토큰을 위 칸에 넣으면 바로 시작합니다.
-        그전에 필요하면 <a href="prompt:피클 커넥트 월 구독 토큰은 지금 발급받을 수 있어?">피클에게 물어보기</a>
+        그전에 필요하면 <a href="prompt:AI 커넥트 월 구독 토큰은 지금 발급받을 수 있어?">피클에게 물어보기</a>
       </p>
     </div>
 
@@ -190,7 +190,7 @@
             <button type="button" id="btnSync" class="primary">동기화</button>
           </div>
 
-          <a class="pickle-call" href="prompt:피클 커넥트로 들어온 새 요청 확인하고 처리해 줘">
+          <a class="pickle-call" href="prompt:AI 커넥트로 들어온 새 요청 확인하고 처리해 줘">
             <span class="dot"></span>
             <span class="pc-text">
               <b>피클에게 맡기기</b>
@@ -334,7 +334,7 @@ export default {
 // GET /inbox 로 내보낸 뒤, POST /reply 는 앱 소켓으로 밀어 넣고 큐에서 뺀다.</pre>
           </article>
 
-          <a class="pickle-call" href="prompt:내 Cloudflare 계정으로 피클 커넥트용 중계 서버 만들어서 URL 연결해 줘">
+          <a class="pickle-call" href="prompt:내 Cloudflare 계정으로 AI 커넥트용 중계 서버 만들어서 URL 연결해 줘">
             <span class="dot"></span>
             <span class="pc-text">
               <b>이 규격으로 서버 만들어 달라고 하기</b>

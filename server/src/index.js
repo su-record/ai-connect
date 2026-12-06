@@ -1,5 +1,5 @@
 /**
- * 피클 커넥트 중계 서버 — 일반 Node.js 완제품 (AWS · VPS · 홈서버 · Docker)
+ * AI 커넥트 중계 서버 — 일반 Node.js 완제품 (AWS · VPS · 홈서버 · Docker)
  *
  * Cloudflare Worker(`worker/src/index.js`)와 **같은 HTTP·MCP·OpenAPI 계약**을
  * 외부 npm 의존성 없이 Node 내장 모듈만으로 구현합니다.

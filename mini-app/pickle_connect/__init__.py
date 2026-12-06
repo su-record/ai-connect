@@ -1,4 +1,4 @@
-"""피클 커넥트 미니앱 백엔드. 시작점은 mini-app/app.py 다.
+"""AI 커넥트 미니앱 백엔드. 시작점은 mini-app/app.py 다.
 
   config   설정값
   helpers  작은 도우미

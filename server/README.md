@@ -1,6 +1,6 @@
 # 중계 서버 (일반 Node.js · AWS · VPS · Docker)
 
-피클 커넥트의 HTTP 인박스를 **Cloudflare 없이** 돌리는 완제품입니다. `worker/` 와
+AI 커넥트의 HTTP 인박스를 **Cloudflare 없이** 돌리는 완제품입니다. `worker/` 와
 **같은 HTTP · MCP · OpenAPI 계약**을 그대로 구현했고, 외부 npm 패키지가 없어
 Node 18 이상만 있으면 바로 뜹니다. AWS EC2·Lightsail, 일반 VPS, 홈서버, NAS,
 Docker 어디서든 같은 방식으로 실행합니다.
@@ -147,7 +147,7 @@ systemd 로 Node 를 직접 돌릴 때:
 ```ini
 # /etc/systemd/system/pickle-connect.service
 [Unit]
-Description=Pickle Connect relay
+Description=AI Connect relay
 After=network.target
 
 [Service]
@@ -171,7 +171,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now pickle-connect
 ## 미니앱에 연결
 
 1. 서버가 `https://.../health` 로 200 을 돌려주는지 확인합니다.
-2. 미니앱 **피클 커넥트** 를 열고 STEP 1 에서 **개인 서버 · 구축하고 연결하기**.
+2. 미니앱 **AI 커넥트** 를 열고 STEP 1 에서 **개인 서버 · 구축하고 연결하기**.
 3. 서버 URL 을 넣고(토큰을 걸었다면 인증 토큰도), 「연결 확인」을 누릅니다.
 
 ## 주소 (Worker 와 동일)

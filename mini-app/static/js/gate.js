@@ -1,4 +1,4 @@
-/* 피클 커넥트 화면 — 상태 표시와 STEP 1 활성화 화면(연결 방식 고르기, 토큰 발급 버튼).
+/* AI 커넥트 화면 — 상태 표시와 STEP 1 활성화 화면(연결 방식 고르기, 토큰 발급 버튼).
  * index.html 이 base → gate → active → bridge → main 순서로 불러온다. 파일끼리 맨 윗단 이름(state, $, api …)을 함께 쓴다. */
 'use strict';
 

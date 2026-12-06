@@ -65,7 +65,7 @@ export async function handleMcp(res, req, settings, queue) {
             capabilities: { tools: { listChanged: false } },
             serverInfo: {
               name: "pickle-connect",
-              title: "Pickle Connect",
+              title: "AI Connect",
               version: VERSION,
             },
             instructions:

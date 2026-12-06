@@ -1,6 +1,6 @@
 # 중계 서버 (Cloudflare Worker)
 
-피클 커넥트 미니앱이 쓰는 HTTP 인박스를 **완제품**으로 담았습니다. Cloudflare 무료 플랜에서
+AI 커넥트 미니앱이 쓰는 HTTP 인박스를 **완제품**으로 담았습니다. Cloudflare 무료 플랜에서
 그대로 돌아가고, 별도 빌드 없이 `npx wrangler deploy` 한 번으로 배포됩니다.
 
 > Cloudflare 없이 AWS·VPS·홈서버·Docker 에서 돌리려면 [`../server/`](../server/README.md) 를 쓰세요.

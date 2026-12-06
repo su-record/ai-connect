@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Pickle Connect Relay",
+    "title": "AI Connect Relay",
     "version": "1.1.0",
     "description": "사용자의 피클(개인 AI 비서)에게 비동기로 요청을 보내고 답장을 확인하는 중계 서버입니다. askPickle 로 보내면 id 를 받고, checkPickleReply 로 답장을 폴링합니다. 피클의 답은 보통 몇 분 걸립니다."
   },

@@ -1,5 +1,5 @@
 /**
- * 피클 커넥트 중계 서버 — Cloudflare Worker 완제품
+ * AI 커넥트 중계 서버 — Cloudflare Worker 완제품
  *
  * 한 개의 Worker 가 세 종류의 문을 함께 엽니다.
  *   1) 피클 쪽 문   GET  /health · GET /api/pickle/inbox · POST /api/pickle/reply

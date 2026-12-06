@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 피클 커넥트 — 로컬 stdio MCP 서버
+ * AI 커넥트 — 로컬 stdio MCP 서버
  *
  * 중계 서버(worker/)에 붙어서 피클에게 요청을 넣고 답을 확인하는 세 도구를
  * 로컬 MCP 클라이언트(Claude Code·Claude Desktop·Codex CLI·Cursor 등)에 제공합니다.
@@ -248,7 +248,7 @@ async function handle(message) {
         result: {
           protocolVersion: negotiateProtocol(params.protocolVersion),
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "pickle-connect", title: "Pickle Connect", version: VERSION },
+          serverInfo: { name: "pickle-connect", title: "AI Connect", version: VERSION },
           instructions:
             "사용자의 피클(개인 AI 비서)에게 비동기로 요청을 보내는 도구입니다. " +
             "ask_pickle 로 보내면 id 를 돌려주고, 피클의 답은 보통 몇 분 뒤에 옵니다. " +

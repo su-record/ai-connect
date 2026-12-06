@@ -1,6 +1,6 @@
 # Grok Bot(Tory)에서 피클과 대화하기
 
-Grok Bot 은 원격 MCP 서버를 URL 로 추가해 커넥터로 씁니다. 피클 커넥트 Worker 의 `POST /mcp` 가
+Grok Bot 은 원격 MCP 서버를 URL 로 추가해 커넥터로 씁니다. AI 커넥트 Worker 의 `POST /mcp` 가
 그대로 그 커넥터가 됩니다. 새 서버나 코드를 따로 만들 필요가 없습니다.
 
 ```
