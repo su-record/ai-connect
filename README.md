@@ -1,34 +1,26 @@
-# 📡 AI 커넥트 (AI Connect)
+# 📡 AI Connect
 
-**외부 앱과 내 피클을 중계 서버로 연결하는 비동기 미니앱입니다.**
+AI Connect lets an external AI send a request to your Pickle personal assistant and check its reply through a relay. The mini-app polls the relay inbox, so Pickle does not need a public inbound API.
 
-데스크탑 앱·LLM 앱에서 보낸 요청을 중계 서버의 HTTP 인박스에 쌓아 두고, 피클이 그 인박스를 확인해 답장을 돌려줍니다. 피클은 바깥에서 들어오는 API를 열어 두지 않으므로, 둘 사이에 중계 서버 하나를 두고 폴링으로 주고받는 구조입니다.
+**To connect, share this repository link with the app you want to use:** https://github.com/su-record/ai-connect
 
-> **이 링크(`https://github.com/su-record/ai-connect`)를 복사해서 피클 채팅방에 그대로 붙여넣으면 설치됩니다.**
-> 아래 「설치」 항목을 읽고 피클이 그대로 진행합니다.
->
-> **클로드 코드·코덱스에 이 링크를 줬다면** 바로 아래 「코딩 에이전트에 연결」을 따릅니다. 「설치」(미니앱 만들기)는 피클 전용입니다.
+| Where you paste the link | What the assistant should do |
+| --- | --- |
+| Claude Code or Codex | Register the relay as `ai-connect` in that client. Follow [Connect from this link](#connect-from-this-link). |
+| ChatGPT | Set up the connection for this account. Follow [ChatGPT app](#chatgpt-app). |
+| Pickle | Install and activate the mini-app using the Pickle installation section below. |
 
----
+## Connect from this link
 
-## 코딩 에이전트에 연결 — 클로드 코드·코덱스가 읽는 곳
+When the user shares this link to connect Pickle, perform the setup in the receiving client. Ask in the user's language: **“Do you have your own relay URL, or a token for the hosted relay?”** Skip the question if the answer is already available.
 
-사용자가 클로드 코드나 코덱스에 이 링크를 줬다면, "여기서 피클을 부를 수 있게 연결해 달라"는 뜻입니다. 아래 「설치」(미니앱 만들기)는 피클 전용이니 하지 않습니다.
+- **Hosted token:** Use `https://vica.torylabs.dev/mcp`. Accept the user's Vica subscription key or relay token through the client's secret-input field or a masked local prompt.
+- **Own relay:** Ask for its HTTPS URL. Keep any path prefix, remove a trailing `/mcp` or `/health`, then append `/mcp` once. Start without a token unless the user supplied one for this relay. If it returns HTTP 401, ask for that relay's token.
+- **Already connected in another local client:** With the user's permission, reuse the existing URL and authorization value for the same server. Keep secrets out of chat, terminal output, command history, URLs and source control. If the user has neither a relay nor a hosted token, offer the relay deployment options below.
 
-1. **사용자에게 먼저 묻습니다.** 추측해서 고르지 않습니다.
-   > AI 커넥트를 어떻게 연결할까요?
-   > ① 직접 만든 서버 — 직접 개설한 중계 서버 주소로 연결합니다.
-   > ② 토큰으로 연결 — 호스팅 서버(`https://vica.torylabs.dev`)에 받은 토큰을 씁니다.
-   - ①이면 서버 주소를 묻고, 서버에 토큰을 걸었는지 묻습니다(걸었으면 토큰도). 주소 끝의 `/`·`/mcp`·`/health` 는 떼고 씁니다. 아직 서버가 없다고 하면 「중계 서버 배포」로 만들지 먼저 묻습니다(사용자의 클라우드플레어 로그인이 필요합니다).
-   - ②이면 서버 주소는 `https://vica.torylabs.dev` 로 고정입니다. 토큰(비카 구독 키 `vica_…` 또는 따로 발급받은 토큰)을 묻습니다.
-2. **등록 전에 서버를 확인합니다.**
-   - `GET <서버>/health` → 200, `"ok":true`
-   - `GET <서버>/api/pickle/inbox` (토큰이 있으면 `Authorization: Bearer <토큰>`) → 200. 401 이면 토큰이 틀린 것이니 다시 묻습니다.
-3. **등록합니다.**
-   - 클로드 코드: `claude mcp add --transport http -s user pickle-connect <서버>/mcp --header "Authorization: Bearer <토큰>"` (토큰 없는 서버면 `--header` 를 뺍니다). 이미 있으면 `claude mcp remove pickle-connect -s user` 뒤 다시 등록합니다.
-   - 코덱스: 아래 [Codex CLI](#codex-cli) 항목대로 `~/.codex/config.toml` 에 추가합니다(고치기 전에 백업).
-4. **확인하고 알립니다.** `claude mcp get pickle-connect`(코덱스는 `codex mcp list`)로 연결됐는지 보고, 사용자에게 "새 대화를 열어야 피클 도구(`ask_pickle` 등)가 보입니다"라고 알립니다.
-5. **지킬 것.** 토큰 원문을 화면·출력·커밋에 찍지 않습니다. 시험 삼아 `ask_pickle` 을 부르지 않습니다(실제 피클로 메시지가 갑니다).
+**Claude Code and Codex:** Use the client's user-scoped MCP configuration. Back up the config before editing. Preserve unrelated entries and reuse an identical entry on repeat runs. Ask before replacing an entry that points to another server. Use [Claude Code](#claude-code) or [Codex CLI](#codex-cli) below. In ChatGPT, follow the [app setup](#chatgpt-app) instead.
+
+**Verify before reporting success.** Send JSON-RPC `tools/list` to the chosen endpoint with the configured authorization. Expect HTTP 200 and the three names `ask_pickle`, `check_pickle_reply` and `list_pickle_messages`. Confirm that the receiving client lists the connection. A read-only end-to-end check can call `list_pickle_messages` with `limit: 1` and report only whether it succeeded. `ask_pickle` sends a real message and must never be used as an installation test.
 
 ## 설치 — 피클(에이전트)이 읽는 곳
 
@@ -175,17 +167,17 @@ ai-connect/
 
 | 앱 | 붙는 방법 | 등록 명령 / 위치 |
 | --- | --- | --- |
-| **Claude Code** | 원격 MCP 또는 플러그인 | `claude mcp add --transport http pickle-connect https://<worker>/mcp --header "Authorization: Bearer <token>"` |
+| **Claude Code** | Remote MCP or local plugin | [Claude Code setup](#claude-code) |
 | **Claude 앱** (claude.ai) | 커스텀 커넥터 | Settings → Connectors → **Add custom connector** → `https://<worker>/mcp` (유료 플랜. 토큰은 `?token=<token>`) |
-| **Codex CLI** | 원격 MCP 또는 로컬 stdio | [Codex CLI 등록 예시](#codex-cli) |
-| **ChatGPT 앱** | Custom GPT Actions | GPT 편집 → Actions → **Import from URL** → `https://<worker>/openapi.json` · 인증은 API Key/Bearer |
+| **Codex CLI** | Remote MCP or local stdio | [Codex CLI setup](#codex-cli) |
+| **ChatGPT app** | Private Site plugin or existing GPT Actions | [ChatGPT app setup](#chatgpt-app) |
 | **Grok** | MCP 커스텀 커넥터 | grok.com/connectors → **New Connector** → **Custom** → `https://<worker>/mcp` (+ Bearer 토큰) |
 
 ### Claude Code
 
 ```bash
 # 원격 MCP (가장 간단)
-claude mcp add --transport http pickle-connect https://<worker>/mcp \
+claude mcp add --transport http ai-connect https://<worker>/mcp \
   --header "Authorization: Bearer <token>"
 
 # 또는 이 레포를 플러그인으로 설치
@@ -193,42 +185,42 @@ export PICKLE_RELAY_URL=https://<worker>
 export PICKLE_RELAY_TOKEN=<token>
 # Claude Code 안에서
 /plugin marketplace add su-record/ai-connect
-/plugin install pickle-connect@pickle-connect
+/plugin install ai-connect@ai-connect
 ```
 
 플러그인은 `.claude-plugin/plugin.json` 과 루트 `.mcp.json`(`mcp/index.js` 를 stdio 로 실행)을 씁니다. `.mcp.json` 은 `PICKLE_RELAY_URL`·`PICKLE_RELAY_TOKEN` 환경변수를 그대로 읽으므로, Claude Code 를 띄우기 전에 export 해 두면 됩니다.
 
 ### Codex CLI
 
-비카 구독 키로 연결하려면 `~/.codex/config.toml`을 백업한 뒤 아래 항목을 추가합니다. `<비카 구독 키>`에는 본인의 키 전체를 넣습니다. 개인 중계 서버를 쓰면 `url`을 그 서버의 `/mcp` 주소로 바꿉니다.
+Back up `~/.codex/config.toml`. For the hosted relay, add the following entry to that file. Substitute the actual token in the private config only. For a self-hosted relay, use its MCP URL and omit `http_headers` if it accepts unauthenticated requests.
 
 ```toml
-[mcp_servers.pickle-connect]
+[mcp_servers.ai-connect]
 url = "https://vica.torylabs.dev/mcp"
-http_headers = { Authorization = "Bearer <비카 구독 키>" }
+http_headers = { Authorization = "Bearer <your-token>" }
 ```
 
-Claude Code에 이미 등록했다면 `~/.claude.json`의 `mcpServers["pickle-connect"].headers.Authorization` 값을 그대로 사용합니다. 이 값에는 `Bearer `가 포함돼 있습니다. 실제 키는 개인 설정 파일에만 저장하세요.
+If Claude Code already uses this relay, read `headers.Authorization` from the matching `mcpServers` entry in `~/.claude.json` without printing it. Older installations may use the name `pickle-connect`. Copy the entire value, including its single `Bearer ` prefix. When migrating an existing `pickle-connect` entry for the same relay, rename its TOML section to `ai-connect` and retain its settings. Run `codex mcp list`, check for an enabled `ai-connect` entry, then open a new Codex session and check `/mcp`.
 
-`codex mcp list`에서 `pickle-connect`가 `enabled`인지 확인합니다. 새 Codex 세션에서 `/mcp`를 열면 `ask_pickle`, `check_pickle_reply`, `list_pickle_messages`를 확인할 수 있습니다. `ask_pickle`은 피클에 실제 메시지를 보냅니다.
-
-환경변수로 키를 관리하려면 위 예시에서 `http_headers` 줄을 `bearer_token_env_var = "PICKLE_RELAY_TOKEN"`으로 교체하고, 해당 변수를 설정한 환경에서 Codex를 시작합니다. 로컬 stdio로 연결할 때는 다음 설정을 사용합니다.
+If your setup uses an environment variable, replace the `http_headers` line with `bearer_token_env_var = "PICKLE_RELAY_TOKEN"` and launch Codex from the environment that defines it. For local stdio, use this entry instead:
 
 ```toml
-[mcp_servers.pickle-connect]
+[mcp_servers.ai-connect]
 command = "node"
-args = ["/절대경로/ai-connect/mcp/index.js"]
-env = { PICKLE_RELAY_URL = "https://<worker>", PICKLE_RELAY_TOKEN = "<token>" }
+args = ["/absolute/path/to/ai-connect/mcp/index.js"]
+env = { PICKLE_RELAY_URL = "https://<your-relay>", PICKLE_RELAY_TOKEN = "<your-token>" }
 ```
 
-### ChatGPT 앱
+### ChatGPT app
 
-1. GPT 만들기 → **Configure** → **Actions** → **Add actions**.
-2. **Import from URL** 에 `https://<worker>/openapi.json` 을 넣거나, `openapi/openapi.json` 파일을 열어 `servers[0].url` 을 내 주소로 고친 뒤 붙여 넣습니다.
-3. Authentication: **API Key → Bearer** 에 서버 토큰을 넣습니다(토큰을 안 걸었으면 None).
-4. 대화에서 "피클에게 내일 일정 물어봐" 처럼 쓰면 `askPickle` 이 불리고, 답은 몇 분 뒤 `checkPickleReply` 로 확인합니다.
+Start with the same GitHub link in ChatGPT. If this account already has a connected Pickle plugin, verify it with the read-only list operation. Otherwise, resolve the relay as described in [Connect from this link](#connect-from-this-link), then use ChatGPT Sites and Plugin Creator when available:
 
-> ChatGPT 는 서버가 **공개 HTTPS 주소**여야 합니다. `localhost` 는 붙지 않으니 Worker 주소를 쓰세요.
+1. Create or reuse an **owner-private** AI Connect Site for this user. Use the provided [Site worker](integrations/chatgpt/site-worker.mjs) as `dist/server/index.js`. Keep the assigned `project_id` in `.openai/hosting.json`, include `"mcp"` in `capabilities`, and omit `static`. The worker connects to the existing relay and exposes its three tools.
+2. Set `PICKLE_MCP_URL` to the selected HTTPS MCP endpoint and `PICKLE_OWNER_EMAIL` to the Site owner's verified ChatGPT account email. For a protected relay, open the Site's secret input for `PICKLE_RELAY_TOKEN`. The user enters the raw token there, without the `Bearer ` prefix. Keep upstream credentials server-side and the Site private.
+3. Publish to the owner-private audience with the owner's approval. Show the plugin card produced by Sites and let the user choose **Install** or **Connect** if prompted. If needed, open **Plugins → Personal → Created by you**. In a supported chat, select the connected plugin and run `list_pickle_messages` with `limit: 1`. Report the result without displaying inbox contents.
+4. If this chat lacks the creation or installation tools, direct the user to **Plugins → Add (+) → Plugin Creator** in ChatGPT and have them share this same repository link there. Identify any missing workspace permission or pending approval. A GitHub link alone does not grant installation rights. [OpenAI's Site plugin setup](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites)
+
+**Existing private GPTs with editable Actions.** In the web GPT editor, open **Actions → Create new action → Import from URL** and import `https://vica.torylabs.dev/openapi.json` (or the self-hosted relay's `/openapi.json`). Choose **API Key → Bearer**, enter the raw token in the authentication field, and keep the GPT private. For an open self-hosted relay, choose **None**. Test `listPickleMessages` in Preview. Availability depends on the account and workspace. [OpenAI's Actions guide](https://help.openai.com/en/articles/9442513-configuring-actions-in-gpts)
 
 ### Grok
 

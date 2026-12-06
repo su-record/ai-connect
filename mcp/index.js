@@ -28,7 +28,7 @@ function log(...args) {
 }
 
 function headers() {
-  const out = { Accept: "application/json", "User-Agent": "pickle-connect-mcp/" + VERSION };
+  const out = { Accept: "application/json", "User-Agent": "ai-connect-mcp/" + VERSION };
   if (RELAY_TOKEN) out.Authorization = "Bearer " + RELAY_TOKEN;
   return out;
 }
@@ -248,7 +248,7 @@ async function handle(message) {
         result: {
           protocolVersion: negotiateProtocol(params.protocolVersion),
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "pickle-connect", title: "AI Connect", version: VERSION },
+          serverInfo: { name: "ai-connect", title: "AI Connect", version: VERSION },
           instructions:
             "사용자의 피클(개인 AI 비서)에게 비동기로 요청을 보내는 도구입니다. " +
             "ask_pickle 로 보내면 id 를 돌려주고, 피클의 답은 보통 몇 분 뒤에 옵니다. " +
@@ -286,7 +286,7 @@ function main() {
   if (process.argv.includes("--help") || process.argv.includes("-h")) {
     process.stderr.write(
       [
-        "pickle-connect MCP (stdio)",
+        "ai-connect MCP (stdio)",
         "",
         "환경변수:",
         "  PICKLE_RELAY_URL     중계 서버 주소 (필수)",
@@ -300,7 +300,7 @@ function main() {
   }
 
   if (!RELAY_URL) {
-    log("[pickle-connect] PICKLE_RELAY_URL 이 없습니다. MCP 클라이언트 설정의 env 를 확인하세요.");
+    log("[ai-connect] Set PICKLE_RELAY_URL in the MCP client environment.");
   }
 
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });

@@ -20,7 +20,7 @@ test("MCP initialize · tools/list", async (t) => {
   });
   assert.equal(init.status, 200);
   assert.equal(init.data.result.protocolVersion, "2025-06-18");
-  assert.equal(init.data.result.serverInfo.name, "pickle-connect");
+  assert.equal(init.data.result.serverInfo.name, "ai-connect");
   assert.ok(init.headers.get("mcp-session-id"));
 
   const list = await call(relay.base, "/mcp", {

@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "pickle-connect": {
+    "ai-connect": {
       "command": "node",
       "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/index.js"],
       "env": {

@@ -36,20 +36,20 @@ Claude Code ──stdio──▶ mcp/index.js ──HTTP──▶ 중계 서버(
 원격 HTTP 쪽이 더 간단합니다.
 
 ```bash
-claude mcp add --transport http pickle-connect https://<worker>/mcp \
+claude mcp add --transport http ai-connect https://<worker>/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
 로컬 stdio 로 붙이려면:
 
 ```bash
-claude mcp add pickle-connect \
+claude mcp add ai-connect \
   --env PICKLE_RELAY_URL=https://<worker> \
   --env PICKLE_RELAY_TOKEN=<token> \
   -- node /절대경로/ai-connect/mcp/index.js
 ```
 
-등록 확인: `claude mcp list` → `claude mcp get pickle-connect`
+Verify the connection with `claude mcp list`. If inspecting the entry, keep authorization headers out of output.
 
 ### Claude Desktop
 
@@ -58,7 +58,7 @@ claude mcp add pickle-connect \
 ```json
 {
   "mcpServers": {
-    "pickle-connect": {
+    "ai-connect": {
       "command": "node",
       "args": ["/절대경로/ai-connect/mcp/index.js"],
       "env": {
@@ -79,7 +79,7 @@ claude mcp add pickle-connect \
 `~/.codex/config.toml`:
 
 ```toml
-[mcp_servers.pickle-connect]
+[mcp_servers.ai-connect]
 command = "node"
 args = ["/절대경로/ai-connect/mcp/index.js"]
 env = { PICKLE_RELAY_URL = "https://<worker>", PICKLE_RELAY_TOKEN = "<token>" }

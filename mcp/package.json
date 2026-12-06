@@ -1,11 +1,11 @@
 {
-  "name": "pickle-connect-mcp",
+  "name": "ai-connect-mcp",
   "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "AI 커넥트 로컬 stdio MCP 서버 — Claude Code·Claude Desktop·Codex CLI 에서 피클에게 묻기",
   "bin": {
-    "pickle-connect-mcp": "index.js"
+    "ai-connect-mcp": "index.js"
   },
   "main": "index.js",
   "files": ["index.js", "README.md"],

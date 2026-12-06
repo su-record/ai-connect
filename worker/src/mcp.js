@@ -60,7 +60,7 @@ export async function handleMcp(request, env, queue) {
             protocolVersion: negotiateProtocol(params.protocolVersion),
             capabilities: { tools: { listChanged: false } },
             serverInfo: {
-              name: "pickle-connect",
+              name: "ai-connect",
               title: "AI Connect",
               version: VERSION,
             },

@@ -20,7 +20,7 @@ test("GET /health — 200 과 서비스 이름", async () => {
   const res = await call(worker, OPEN(), "/health");
   assert.equal(res.status, 200);
   assert.equal(res.data.ok, true);
-  assert.equal(res.data.service, "pickle-connect-relay");
+  assert.equal(res.data.service, "ai-connect-relay");
   assert.equal(res.data.auth, "open");
 });
 
@@ -173,7 +173,7 @@ test("MCP initialize · tools/list", async () => {
   });
   assert.equal(init.status, 200);
   assert.equal(init.data.result.protocolVersion, "2025-06-18");
-  assert.equal(init.data.result.serverInfo.name, "pickle-connect");
+  assert.equal(init.data.result.serverInfo.name, "ai-connect");
   assert.ok(init.headers.get("mcp-session-id"));
 
   const list = await call(worker, env, "/mcp", {

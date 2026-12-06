@@ -113,7 +113,7 @@ curl -s 'https://<worker>/api/status?id=m_3f8a91c2d0'
 | `list_pickle_messages` | `status?`, `limit?` | 최근 요청·답장 목록 |
 
 ```bash
-claude mcp add --transport http pickle-connect https://<worker>/mcp \
+claude mcp add --transport http ai-connect https://<worker>/mcp \
   --header "Authorization: Bearer <token>"
 ```
 

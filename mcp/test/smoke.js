@@ -98,7 +98,7 @@ test("stdio MCP — initialize, tools/list, tools/call", async () => {
       capabilities: {},
       clientInfo: { name: "smoke", version: "0" },
     });
-    assert.equal(init.result.serverInfo.name, "pickle-connect");
+    assert.equal(init.result.serverInfo.name, "ai-connect");
     assert.equal(init.result.protocolVersion, "2025-06-18");
 
     const list = await request("tools/list", {});
