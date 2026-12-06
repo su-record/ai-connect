@@ -9,10 +9,31 @@ Grok Bot (Tory)  ──ask_pickle──▶  Worker /mcp  ──▶  피클 (GET 
         └──── check_pickle_reply ◀── 답장 저장 ◀── POST /api/pickle/reply
 ```
 
-## 연결하기
+## Grok Bot 이 이 레포를 받았을 때 (연결 절차)
 
-1. `worker/` 를 배포합니다(`worker/README.md`). 공개 주소에 올리면 `RELAY_TOKEN` 시크릿을 꼭 겁니다.
-2. Grok Bot 에서 커넥터를 **URL 로 추가**합니다.
+이 레포 링크를 받은 Grok Bot 은 아래 순서대로 사용자와 연결을 마칩니다.
+
+1. **어떤 중계 서버인지 묻습니다.** 한 번에 하나만, 보기를 주고 묻습니다.
+   - 이미 띄운 중계 서버가 있다 → 그 HTTPS 주소를 받습니다.
+   - Cloudflare 에 새로 올린다 → `worker/` (`worker/README.md`, `npx wrangler deploy`)
+   - AWS·VPS·홈서버·Docker 에 올린다 → `server/` (`server/README.md`, `docker compose up -d`)
+   - 이 컴퓨터에서 시험만 한다 → `server/` 를 로컬로 띄웁니다(커넥터는 공개 HTTPS 주소만 붙으므로 Shell 로만 시험).
+   새로 배포해야 하면 배포는 사용자 계정이 필요합니다. 사용자가 직접 하거나, 하라고 한 뒤에만 진행합니다.
+2. **주소를 확인합니다.** `GET <주소>/health` 가 `{"ok":true,...}` 를 주는지 보고, `auth` 값을 읽습니다.
+   - `"auth":"open"` 이면 토큰 없이 붙습니다.
+   - `"auth":"token"` 이면 3번으로 갑니다.
+3. **토큰을 받습니다.** 사용자에게 `RELAY_TOKEN` 값을 채팅이 아니라 비밀값 입력창으로 받고,
+   환경변수 `PICKLE_RELAY_TOKEN` 으로 둡니다. 값은 출력·문서·채팅에 남기지 않습니다.
+   이 값은 피클 미니앱 인증 토큰 칸에 넣은 값과 같아야 합니다.
+4. **커넥터를 추가합니다.** URL 은 `<주소>/mcp`, 인증 헤더는 `Authorization: Bearer <토큰>` 입니다(아래 표).
+   붙은 뒤 도구 목록에 `ask_pickle`, `check_pickle_reply`, `list_pickle_messages` 가 보이는지 확인합니다.
+5. **시험 메시지를 보냅니다.** `ask_pickle` 로 짧은 인사를 보내고, 답이 오면 그대로, 안 오면
+   `pending` 과 `id` 를 사용자에게 알립니다. 답이 오기 전에는 연결이 끝났다고만 하고 피클이 답했다고 말하지 않습니다.
+
+`worker/` 와 `server/` 는 `/health`·`/api/*`·`/mcp`·`/openapi.json` 계약이 같아서, 아래 설명의
+`<worker>` 자리에는 어느 쪽이든 그 서버의 HTTPS 주소를 넣으면 됩니다.
+
+## 커넥터 값
 
 | 항목 | 값 |
 | --- | --- |
