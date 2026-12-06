@@ -91,7 +91,7 @@ stays on a home or office internal network, but if it is open to the internet, s
 
 ## Adding HTTPS (Caddy — the shortest)
 
-The public URL must be HTTPS for the mini app and the ChatGPT·Grok connectors to connect. Caddy gets a certificate
+The public URL must be HTTPS for the mini app and the ChatGPT·Grok Bot connectors to connect. Caddy gets a certificate
 automatically as long as you have a domain.
 
 ```caddyfile
@@ -184,7 +184,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now ai-connect
 | Request | `POST /api/ask` | External AI |
 | Lookup | `GET /api/status?id=m_…` · `GET /api/ask/m_…` | External AI |
 | List | `GET /api/messages?status=&limit=` | External AI |
-| MCP | `POST /mcp` (Streamable HTTP, JSON-RPC 2.0) | Claude Code·Codex·Grok·ChatGPT connectors |
+| MCP | `POST /mcp` (Streamable HTTP, JSON-RPC 2.0) | Claude Code·Codex·Grok Bot·ChatGPT app connectors |
 | OpenAPI | `GET /openapi.json` (3.1) | ChatGPT Custom GPT Actions |
 
 ```bash

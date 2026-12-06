@@ -82,8 +82,8 @@ curl -s 'https://<worker>/api/status?id=m_3f8a91c2d0'
 | `GET /api/status?id=` | External AI / bots | `{ status: pending\|answered, reply }` |
 | `GET /api/ask/:id` | External AI / bots | Same lookup as above (path form) |
 | `GET /api/messages` | External AI / bots | Recent list, `?status=all\|pending\|answered&limit=20` |
-| `POST /mcp` | MCP clients | Streamable HTTP MCP (JSON-RPC 2.0) — Claude Code·Claude app·Codex CLI·ChatGPT |
-| `GET /openapi.json` | ChatGPT·Grok | OpenAPI 3.1 spec. `servers[0].url` is filled in with the URL that was requested |
+| `POST /mcp` | MCP clients | Streamable HTTP MCP (JSON-RPC 2.0) — Claude Code·Claude app·Codex CLI·ChatGPT app·Grok Bot |
+| `GET /openapi.json` | ChatGPT·Grok Bot | OpenAPI 3.1 spec. `servers[0].url` is filled in with the URL that was requested |
 
 The inbox response has the same shape that the mini app's `mini-app/app.py` reads.
 

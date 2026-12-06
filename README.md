@@ -116,14 +116,14 @@ ai-connect/
 | `server/` | Pickle + external AI | To run the relay server on AWS, a VPS, a home server or Docker |
 | `mcp/` | Local AI CLIs | To attach Claude Code, Claude Desktop or Codex CLI over stdio |
 | `.claude-plugin/` | Claude Code | To install with the `/plugin` command |
-| `openapi/` | ChatGPT (and Grok actions) | To paste the spec into an action directly |
+| `openapi/` | ChatGPT (and Grok Bot actions) | To paste the spec into an action directly |
 
 ---
 
 ## What the app does
 
 ```
-External AI (Claude Code·ChatGPT·Grok·Codex…)   Pickle (mini app)
+External AI (Claude Code·ChatGPT·Grok Bot·Codex…)   Pickle (mini app)
         │  POST /api/ask  ─┐                      │
         │                  ▼                      │
         │           relay server (Worker·Node) ◀── GET /api/pickle/inbox ──┘
@@ -159,8 +159,8 @@ Besides the front door (Pickle), the relay server (`worker/` or `server/`) opens
 
 | Door | Address | Apps that connect |
 | --- | --- | --- |
-| MCP (Streamable HTTP) | `POST https://<worker>/mcp` | Claude Code, Claude app, Codex CLI, **Grok connectors** (grok.com/connectors), ChatGPT (connectors) |
-| OpenAPI 3.1 | `GET https://<worker>/openapi.json` | ChatGPT Custom GPT Actions (the same spec works for Grok/xAI actions) |
+| MCP (Streamable HTTP) | `POST https://<worker>/mcp` | Claude Code, Claude app, Codex CLI, **ChatGPT app connectors**, **Grok Bot connectors** (grok.com/connectors) |
+| OpenAPI 3.1 | `GET https://<worker>/openapi.json` | ChatGPT Custom GPT Actions (the same spec works for Grok Bot/xAI actions) |
 | Local stdio MCP | `node mcp/index.js` | Claude Code, Claude Desktop, Codex CLI, Cursor |
 
 The three tools are the same wherever you connect: `ask_pickle`, `check_pickle_reply`, `list_pickle_messages`.
@@ -170,8 +170,8 @@ The three tools are the same wherever you connect: `ask_pickle`, `check_pickle_r
 | **Claude Code** | Remote MCP or local plugin | [Claude Code setup](#claude-code) |
 | **Claude app** (claude.ai) | Custom connector | Settings → Connectors → **Add custom connector** → `https://<worker>/mcp` (paid plans; pass the token as `?token=<token>`) |
 | **Codex CLI** | Remote MCP or local stdio | [Codex CLI setup](#codex-cli) |
-| **ChatGPT app** | Private Site plugin or existing GPT Actions | [ChatGPT app setup](#chatgpt-app) |
-| **Grok** | Custom MCP connector | grok.com/connectors → **New Connector** → **Custom** → `https://<worker>/mcp` (+ Bearer token) |
+| **ChatGPT app** | Custom MCP connector or Custom GPT Actions | Settings → **Connectors** → add `https://<worker>/mcp` (+ Bearer token; connector availability depends on the plan), or import `https://<worker>/openapi.json` as an action — [ChatGPT app setup](#chatgpt-app) |
+| **Grok Bot** | Custom MCP connector | grok.com/connectors → **New Connector** → **Custom** → `https://<worker>/mcp` (+ Bearer token) |
 
 ### Claude Code
 
@@ -213,6 +213,11 @@ env = { PICKLE_RELAY_URL = "https://<your-relay>", PICKLE_RELAY_TOKEN = "<your-t
 
 ### ChatGPT app
 
+ChatGPT reaches the relay two ways, and both expose the same three tools:
+
+- **ChatGPT app · connector (MCP)** — add a custom connector with `https://<worker>/mcp` (plus a Bearer token if the relay checks one). This is the shortest route when the account has connectors.
+- **ChatGPT · Custom GPT Actions (OpenAPI 3.1)** — import `https://<worker>/openapi.json` as an action in a private GPT.
+
 Start with the same GitHub link in ChatGPT. If this account already has a connected Pickle plugin, verify it with the read-only list operation. Otherwise, resolve the relay as described in [Connect from this link](#connect-from-this-link), then use ChatGPT Sites and Plugin Creator when available:
 
 1. Create or reuse an **owner-private** AI Connect Site for this user. Use the provided [Site worker](integrations/chatgpt/site-worker.mjs) as `dist/server/index.js`. Keep the assigned `project_id` in `.openai/hosting.json`, include `"mcp"` in `capabilities`, and omit `static`. The worker connects to the existing relay and exposes its three tools.
@@ -222,11 +227,11 @@ Start with the same GitHub link in ChatGPT. If this account already has a connec
 
 **Existing private GPTs with editable Actions.** In the web GPT editor, open **Actions → Create new action → Import from URL** and import `https://vica.torylabs.dev/openapi.json` (or the self-hosted relay's `/openapi.json`). Choose **API Key → Bearer**, enter the raw token in the authentication field, and keep the GPT private. For an open self-hosted relay, choose **None**. Test `listPickleMessages` in Preview. Availability depends on the account and workspace. [OpenAI's Actions guide](https://help.openai.com/en/articles/9442513-configuring-actions-in-gpts)
 
-### Grok
+### Grok Bot
 
 1. [grok.com/connectors](https://grok.com/connectors) → **New Connector** → **Custom**.
 2. Enter `https://<worker>/mcp` as the MCP server URL, and put the server token under **Bearer token** for authentication.
-3. Grok finds and uses `ask_pickle`·`check_pickle_reply`·`list_pickle_messages` automatically.
+3. Grok Bot finds and uses `ask_pickle`·`check_pickle_reply`·`list_pickle_messages` automatically.
 
 - Both grok.com connectors and Grok Bot support **Streamable HTTP** (local stdio is not available on grok.com).
 - When connecting directly from the xAI API, point the `server_url`·`authorization` parameters at the same `/mcp`.
