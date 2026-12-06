@@ -4,6 +4,7 @@
  */
 import { PickleQueue } from "../src/index.js";
 
+// 실제 DO 저장소처럼 put·delete 는 여러 키를 한 번에 받고(최대 128), list 는 prefix 로 거른다.
 function memoryStorage() {
   const map = new Map();
   return {
@@ -12,19 +13,38 @@ function memoryStorage() {
       return map.has(key) ? structuredClone(map.get(key)) : undefined;
     },
     async put(key, value) {
-      map.set(key, structuredClone(value));
+      const entries = typeof key === "object" ? Object.entries(key) : [[key, value]];
+      if (entries.length > 128) throw new Error("put: 한 번에 128개를 넘길 수 없음");
+      for (const [k, v] of entries) map.set(k, structuredClone(v));
     },
     async delete(key) {
-      return map.delete(key);
+      const keys = Array.isArray(key) ? key : [key];
+      if (keys.length > 128) throw new Error("delete: 한 번에 128개를 넘길 수 없음");
+      let count = 0;
+      for (const k of keys) count += map.delete(k) ? 1 : 0;
+      return Array.isArray(key) ? count : count > 0;
     },
-    async list() {
-      return new Map(map);
+    async list({ prefix = "" } = {}) {
+      return new Map([...map].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b)));
     },
   };
 }
 
-export function makeEnv({ tokens = [] } = {}) {
+// 구독 키 저장소(KV) 흉내. records: { "vica_...": "active" }
+function memoryKv(records) {
+  return {
+    async get(key, type) {
+      const name = key.replace(/^key:/, "");
+      if (!(name in records)) return null;
+      const record = { key: name, status: records[name] };
+      return type === "json" ? record : JSON.stringify(record);
+    },
+  };
+}
+
+export function makeEnv({ tokens = [], subscriptions = null } = {}) {
   const instances = new Map();
+  const storages = new Map();
 
   const namespace = {
     idFromName(name) {
@@ -33,6 +53,7 @@ export function makeEnv({ tokens = [] } = {}) {
     get(id) {
       if (!instances.has(id)) {
         const storage = memoryStorage();
+        storages.set(id, storage);
         const instance = new PickleQueue({ storage }, {});
         instances.set(id, instance);
       }
@@ -49,6 +70,14 @@ export function makeEnv({ tokens = [] } = {}) {
 
   const env = { QUEUES: namespace, RELAY_NAME: "pickle-connect-relay" };
   if (tokens.length) env.RELAY_TOKENS = tokens.join(",");
+  if (subscriptions) env.SUBSCRIPTIONS = memoryKv(subscriptions);
+  // 시험에서 큐 저장소를 직접 들여다보거나 예전 형식을 심을 때 쓴다(열거되지 않게 둔다).
+  Object.defineProperty(env, "storageOf", {
+    value(name) {
+      namespace.get(name);
+      return storages.get(name);
+    },
+  });
   return env;
 }
 

@@ -49,7 +49,7 @@ cp .dev.vars.example .dev.vars    # RELAY_TOKEN=... 채우기
 
 ```bash
 curl -s https://<worker>/health
-# {"ok":true,"service":"pickle-connect-relay","version":"1.1.0","auth":"open","at":"..."}
+# {"ok":true,"service":"pickle-connect-relay","version":"1.2.0","auth":"open","at":"..."}
 
 # 외부 앱이 피클에게 요청 넣기
 curl -s -X POST https://<worker>/api/ask \
@@ -119,10 +119,13 @@ claude mcp add --transport http pickle-connect https://<worker>/mcp \
 
 ## 저장 구조
 
-- Durable Object `PickleQueue` 하나가 큐 하나입니다. 메시지는 최대 300건까지 남기고 오래된
-  답장부터 정리합니다(답하지 않은 요청은 지우지 않음).
+- Durable Object `PickleQueue`(`src/queue.js`) 하나가 큐 하나이고, 메시지마다 저장 칸(`m:<id>`) 하나에 담습니다.
+  예전 판처럼 큐 전체를 한 칸에 담으면 칸 크기 제한(8MB)에 걸려 큐가 멈출 수 있어서입니다. 예전 칸은 처음 열릴 때 옮깁니다.
+- 메시지는 최대 300건까지 남기고, 넘으면 오래 전에 답한 것부터 정리합니다(답하지 않은 요청은 지우지 않음).
+  답을 기다리는 요청이 200건이면 새 요청은 `429` 로 거절합니다. 요청·답장은 8000자에서 자릅니다.
 - 메시지: `id`, `from`, `title`, `text`, `status`(`pending`/`answered`), `at`, `reply`, `reply_at`.
-- 별도 KV·D1·R2 는 쓰지 않습니다. 바인딩은 `QUEUES` 하나뿐이라 무료 플랜 한도 안에서 돌아갑니다.
+- 개인 배포는 바인딩이 `QUEUES` 하나뿐이라 무료 플랜 한도 안에서 돌아갑니다.
+- 코드: `src/index.js`(주소 분기) · `api.js`(인박스·요청·상태) · `mcp.js` · `openapi.js` · `auth.js`(출입) · `queue.js`(저장) · `shared.js`
 
 ## 배포 절차 · 호스팅 서버와의 관계
 
@@ -135,11 +138,27 @@ claude mcp add --transport http pickle-connect https://<worker>/mcp \
 
 추가로 이 Worker 는 `/mcp` 와 `/openapi.json` 까지 열어 두어서 외부 AI 앱이 바로 붙을 수 있습니다.
 
+### 호스팅(월 구독) 배포 — `wrangler.hosted.jsonc`
+
+`vica.torylabs.dev` 에는 비카 중계가 Custom Domain 으로 올라가 있습니다. 호스팅용 설정은 같은 코드를
+`pickle-connect-hosted` 라는 다른 Worker 로 올리고, 경로 규칙으로 피클 경로(`/health`·`/api/*`·`/mcp`·`/openapi.json`)만 맡습니다.
+경로 규칙으로 붙은 Worker 가 Custom Domain 보다 먼저 실행되므로 나머지 경로는 그대로 비카로 갑니다.
+
+```bash
+npx wrangler deploy --config wrangler.hosted.jsonc
+npx wrangler secret put RELAY_TOKENS --config wrangler.hosted.jsonc   # 선택: 주인이 따로 쓸 토큰
+```
+
+- 비카 구독 키 저장소(`SUBSCRIPTIONS`)를 읽기용으로 붙입니다. 이 바인딩이 있으면 토큰 없이는 `401` 이고,
+  **사용 중인 비카 구독 키(`vica_` + 32자리)** 나 `RELAY_TOKENS` 에 넣은 토큰만 들어옵니다. 그 값이 곧 피클 미니앱의 「월 구독」 토큰입니다.
+- 여러 사람이 쓰므로 요청 기록(Workers Logs)은 끕니다. 큐 이름은 토큰의 SHA-256 해시입니다.
+
 ## 로컬 테스트
 
 ```bash
 cd worker
-node test/worker.test.js      # 인박스·답장·MCP·OpenAPI 단위 테스트 (의존성 없음)
+npm test                      # 인박스·답장·MCP·OpenAPI·호스팅 출입·저장 단위 테스트 25개 (의존성 없음)
+python3 test/app_rules.py     # app.py 규칙: 틀린 토큰 거절·주소 정리·요청 분류·테스트 모드 차단 (flask·requests)
 npx wrangler dev              # http://localhost:8787 에서 실제 Worker 실행
 ```
 
