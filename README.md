@@ -131,7 +131,7 @@ pickle-connect/
 
 ### 2) 월 구독 · 토큰으로 연결하기
 
-1. 호스팅 중계 서버(`https://vica.torylabs.dev`)의 인증 토큰을 발급받습니다.
+1. 호스팅 중계 서버(`https://vica.torylabs.dev`)의 토큰을 준비합니다. **사용 중인 비카 구독 키(`vica_` + 32자리)** 가 곧 토큰입니다(주인이 따로 발급한 토큰도 받습니다 — `worker/README.md` 「호스팅 배포」).
 2. 미니앱 STEP 1에서 **월 구독**을 고르고 토큰만 넣습니다(서버 주소는 고정).
 3. 「토큰으로 연결하기」 → 확인이 통과하면 활성화됩니다.
 
@@ -336,9 +336,10 @@ flask --app mini-app/app.py run      # 로컬에서 화면까지 직접 확인�
 ### 테스트
 
 ```bash
-cd worker && node test/worker.test.js     # Worker 단위 테스트 16개 (의존성 없음)
+cd worker && npm test                     # Worker 단위 테스트 25개 (의존성 없음)
 cd worker && python3 test/app_compat.py   # mini-app/app.py 와 왕복 호환성 (flask·requests·node)
-cd server && npm test                     # Node 서버 단위 테스트 20개 (의존성 없음, app.py 왕복 포함)
+cd worker && python3 test/app_rules.py    # mini-app/app.py 규칙 (틀린 토큰·주소 정리·요청 분류·테스트 모드)
+cd server && npm test                     # Node 서버 단위 테스트 24개 (의존성 없음, app.py 왕복 포함. 윈도는 PYTHON=python)
 cd mcp && node test/smoke.js              # stdio MCP 스모크
 ```
 
