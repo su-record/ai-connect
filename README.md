@@ -66,6 +66,7 @@ pickle-connect/
 ├── mcp/                 로컬 stdio MCP 서버 (Claude Code·Claude Desktop·Codex CLI)
 ├── .claude-plugin/      Claude Code 플러그인 매니페스트 · 마켓플레이스
 ├── .mcp.json            Claude Code 플러그인용 MCP 설정
+├── docs/grok-bot.md     Grok Bot(Tory)이 피클과 대화하는 연결 안내
 └── openapi/openapi.json ChatGPT Custom GPT 액션에 붙여 넣는 OpenAPI 3.1 스펙
 ```
 
@@ -184,6 +185,7 @@ bearer_token_env_var = "PICKLE_RELAY_TOKEN"
 - grok.com 커넥터와 Grok Bot 모두 **Streamable HTTP** 를 지원합니다(로컬 stdio 는 grok.com 에서 불가).
 - xAI API 에서 직접 붙일 때는 `server_url`·`authorization` 파라미터로 같은 `/mcp` 를 지정하면 됩니다.
 - OpenAPI 액션을 쓰는 쪽이면 `openapi/openapi.json` 의 `servers[0].url` 을 내 주소로 고쳐 넣습니다.
+- Grok Bot(Tory)이 피클과 직접 대화하는 방법은 [docs/grok-bot.md](docs/grok-bot.md) 에 있습니다.
 
 ---
 
