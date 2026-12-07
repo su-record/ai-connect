@@ -107,6 +107,9 @@ test("stdio MCP — initialize, tools/list, tools/call", async () => {
       ["ask_pickle", "check_pickle_reply", "list_pickle_messages"],
     );
 
+    const templates = await request("resources/templates/list", {});
+    assert.deepEqual(templates.result, { resourceTemplates: [] });
+
     const asked = await request("tools/call", {
       name: "ask_pickle",
       arguments: { text: "Summarize tomorrow's schedule", title: "Schedule" },

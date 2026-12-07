@@ -264,6 +264,7 @@ async function handle(message) {
       return { jsonrpc: "2.0", id, result };
     }
     if (method === "resources/list") return { jsonrpc: "2.0", id, result: { resources: [] } };
+    if (method === "resources/templates/list") return { jsonrpc: "2.0", id, result: { resourceTemplates: [] } };
     if (method === "prompts/list") return { jsonrpc: "2.0", id, result: { prompts: [] } };
     return { jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${method}` } };
   } catch (err) {

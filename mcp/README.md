@@ -76,6 +76,8 @@ Fully quit the app and reopen it, and `ask_pickle` and the other tools appear in
 
 ### Codex CLI
 
+Use the [Codex plugin installation](../README.md#codex-cli) to run the bundled stdio server. To register a local checkout manually, use the configuration below.
+
 `~/.codex/config.toml`:
 
 ```toml

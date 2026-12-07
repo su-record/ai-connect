@@ -1,0 +1,12 @@
+{
+  "name": "ai-connect",
+  "version": "1.1.1",
+  "description": "Send requests to Pickle and check its replies through the AI Connect relay.",
+  "author": {
+    "name": "su-record",
+    "url": "https://github.com/su-record"
+  },
+  "homepage": "https://github.com/su-record/ai-connect",
+  "repository": "https://github.com/su-record/ai-connect",
+  "mcpServers": "./mcp/codex.json"
+}

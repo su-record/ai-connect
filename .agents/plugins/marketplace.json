@@ -1,0 +1,20 @@
+{
+  "name": "ai-connect",
+  "interface": {
+    "displayName": "AI Connect"
+  },
+  "plugins": [
+    {
+      "name": "ai-connect",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

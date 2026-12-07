@@ -6,21 +6,24 @@ AI Connect lets an external AI send a request to your Pickle personal assistant 
 
 | Where you paste the link | What the assistant should do |
 | --- | --- |
-| Claude Code or Codex | Register the relay as `ai-connect` in that client. Follow [Connect from this link](#connect-from-this-link). |
+| Codex | Install the `ai-connect` plugin. Follow [Codex](#codex-cli). |
+| Claude Code | Install the plugin or register the relay as `ai-connect`. Follow [Claude Code](#claude-code). |
 | ChatGPT | Set up the connection for this account. Follow [ChatGPT app](#chatgpt-app). |
 | Pickle | Install and activate the mini-app using the Pickle installation section below. |
 
 ## Connect from this link
 
-When the user shares this link to connect Pickle, perform the setup in the receiving client. Ask in the user's language: **“Please give me your server URL or token.”** Skip the question if the user already gave one.
+When the user shares this link and asks to install the plugin in Codex, run the [Codex installation commands](#codex-cli) and verify that the three tools load. To connect the installed plugin to Pickle, ask for the relay URL if it is missing. For the hosted relay, direct the user to enter their token through a private local prompt.
+
+When the user shares this link to connect Pickle in another client, perform the setup in that client. Ask for the relay URL or whether they use a hosted token. Skip the question if they already provided the connection details.
 
 - **Server URL (own relay):** Use the HTTPS URL. Keep any path prefix, remove a trailing `/mcp` or `/health`, then append `/mcp` once. Start without a token unless the user supplied one for this relay. If it returns HTTP 401, ask for that relay's token.
 - **Token (hosted relay):** Use `https://vica.torylabs.dev/mcp`. Accept the user's Vica subscription key or relay token through the client's secret-input field or a masked local prompt.
 - **Already connected in another local client:** With the user's permission, reuse the existing URL and authorization value for the same server. Keep secrets out of chat, terminal output, command history, URLs and source control. If the user has neither a relay nor a hosted token, offer the relay deployment options below.
 
-**Claude Code and Codex:** Use the client's user-scoped MCP configuration. Back up the config before editing. Preserve unrelated entries and reuse an identical entry on repeat runs. Ask before replacing an entry that points to another server. Use [Claude Code](#claude-code) or [Codex CLI](#codex-cli) below. In ChatGPT, follow the [app setup](#chatgpt-app) instead.
+**Direct MCP registration in Claude Code or Codex:** Use the client's user-scoped MCP configuration. Back up the config before editing. Preserve unrelated entries and reuse an identical entry on repeat runs. Ask before replacing an entry that points to another server. In ChatGPT, follow the [app setup](#chatgpt-app).
 
-**Verify before reporting success.** Send JSON-RPC `tools/list` to the chosen endpoint with the configured authorization. Expect HTTP 200 and the three names `ask_pickle`, `check_pickle_reply` and `list_pickle_messages`. Confirm that the receiving client lists the connection. A read-only end-to-end check can call `list_pickle_messages` with `limit: 1` and report only whether it succeeded. `ask_pickle` sends a real message and must never be used as an installation test.
+**Verify the tools before reporting installation success.** In the receiving client, look for `ask_pickle`, `check_pickle_reply` and `list_pickle_messages`. For direct HTTP registration, JSON-RPC `tools/list` at the chosen endpoint should return HTTP 200 and those three tools with the configured authorization. Once the relay is configured, call `list_pickle_messages` with `limit: 1` for a read-only connection check and report only whether it succeeded. `ask_pickle` sends a real message and must never be used as an installation test.
 
 ## Install — for Pickle (the agent)
 
@@ -103,6 +106,8 @@ ai-connect/
 │   ├── Dockerfile · docker-compose.yml   one-command launch
 │   └── test/            unit tests · app.py compatibility tests
 ├── mcp/                 local stdio MCP server (Claude Code · Claude Desktop · Codex CLI)
+├── .agents/plugins/     Codex marketplace catalog
+├── .codex-plugin/       Codex plugin manifest
 ├── .claude-plugin/      Claude Code plugin manifest · marketplace
 ├── .mcp.json            MCP settings for the Claude Code plugin
 ├── docs/grok-bot.md     how Grok Bot (Tory) talks with Pickle
@@ -115,6 +120,7 @@ ai-connect/
 | `worker/` | Pickle + external AI | To run the relay server on Cloudflare |
 | `server/` | Pickle + external AI | To run the relay server on AWS, a VPS, a home server or Docker |
 | `mcp/` | Local AI CLIs | To attach Claude Code, Claude Desktop or Codex CLI over stdio |
+| `.agents/plugins/` · `.codex-plugin/` | Codex | To install from the Git repository with `codex plugin` |
 | `.claude-plugin/` | Claude Code | To install with the `/plugin` command |
 | `openapi/` | ChatGPT (and Grok Bot actions) | To paste the spec into an action directly |
 
@@ -169,7 +175,7 @@ The three tools are the same wherever you connect: `ask_pickle`, `check_pickle_r
 | --- | --- | --- |
 | **Claude Code** | Remote MCP or local plugin | [Claude Code setup](#claude-code) |
 | **Claude app** (claude.ai) | Custom connector | Settings → Connectors → **Add custom connector** → `https://<worker>/mcp` (paid plans; pass the token as `?token=<token>`) |
-| **Codex CLI** | Remote MCP or local stdio | [Codex CLI setup](#codex-cli) |
+| **Codex** | Plugin or direct MCP | [Codex setup](#codex-cli) |
 | **ChatGPT app** | Custom MCP connector or Custom GPT Actions | Settings → **Connectors** → add `https://<worker>/mcp` (+ Bearer token; connector availability depends on the plan), or import `https://<worker>/openapi.json` as an action — [ChatGPT app setup](#chatgpt-app) |
 | **Grok Bot** | Custom MCP connector | grok.com/connectors → **New Connector** → **Custom** → `https://<worker>/mcp` (+ Bearer token) |
 
@@ -192,7 +198,19 @@ The plugin uses `.claude-plugin/plugin.json` and the root `.mcp.json` (which run
 
 ### Codex CLI
 
-Back up `~/.codex/config.toml`. For the hosted relay, add the following entry to that file. Substitute the actual token in the private config only. For a self-hosted relay, use its MCP URL and omit `http_headers` if it accepts unauthenticated requests.
+With Node.js 18 or later available to Codex, install the plugin directly from the repository:
+
+```bash
+codex plugin marketplace add https://github.com/su-record/ai-connect.git
+codex plugin add ai-connect@ai-connect
+codex plugin list --marketplace ai-connect
+```
+
+Open a new Codex session and check `/mcp` for the three AI Connect tools. To use them with Pickle, set `PICKLE_RELAY_URL` in the environment that launches Codex to your relay's base URL without `/mcp`. For the hosted relay, use `https://vica.torylabs.dev`. If the relay requires authorization, supply `PICKLE_RELAY_TOKEN` through a private local prompt or secret manager. Restart Codex after changing its environment and verify the connection with `list_pickle_messages`. Installation and tool discovery work before a relay is configured.
+
+#### Direct MCP registration
+
+For a direct HTTP connection, use a single `ai-connect` registration in the Codex profile. Back up `~/.codex/config.toml`. For the hosted relay, add the following entry to that file. Substitute the actual token in the private config only. For a self-hosted relay, use its MCP URL and omit `http_headers` if it accepts unauthenticated requests.
 
 ```toml
 [mcp_servers.ai-connect]
