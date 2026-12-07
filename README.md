@@ -13,7 +13,7 @@ AI Connect lets an external AI send a request to your Pickle personal assistant 
 
 ## Connect from this link
 
-When the user shares this link and asks to install the plugin in Codex, run the [Codex installation commands](#codex-cli) and verify that the three tools load. To connect the installed plugin to Pickle, ask for the relay URL if it is missing. For the hosted relay, direct the user to enter their token through a private local prompt.
+When the user shares this link and asks to install the plugin in Codex, run the [Codex installation commands](#codex-cli), then ask for the user's own relay URL or whether they use Vica hosting. Reuse a choice the user already gave. Run the setup for an open relay, and offer a hidden terminal prompt for a hosted or protected relay. Verify read-only access before reporting that Pickle is connected.
 
 When the user shares this link to connect Pickle in another client, perform the setup in that client. Ask for the relay URL or whether they use a hosted token. Skip the question if they already provided the connection details.
 
@@ -206,7 +206,14 @@ codex plugin add ai-connect@ai-connect
 codex plugin list --marketplace ai-connect
 ```
 
-Open a new Codex session and check `/mcp` for the three AI Connect tools. To use them with Pickle, set `PICKLE_RELAY_URL` in the environment that launches Codex to your relay's base URL without `/mcp`. For the hosted relay, use `https://vica.torylabs.dev`. If the relay requires authorization, supply `PICKLE_RELAY_TOKEN` through a private local prompt or secret manager. Restart Codex after changing its environment and verify the connection with `list_pickle_messages`. Installation and tool discovery work before a relay is configured.
+In the desktop app, open the installed **AI Connect** plugin and run its setup. Choose your own relay URL or Vica hosting, and enter any requested token in the hidden terminal prompt. If you installed from a terminal, ask Codex to run `ai-connect-setup` or run one of these commands from the cloned repository:
+
+```bash
+node mcp/setup.js --url https://<your-relay>
+node mcp/setup.js --hosted
+```
+
+Setup checks read-only access and saves successful settings in your private local AI Connect configuration. Open a new local Codex chat and use `list_pickle_messages` to verify the connection. `PICKLE_RELAY_URL` and `PICKLE_RELAY_TOKEN` remain available for running Codex with environment-based configuration.
 
 #### Direct MCP registration
 

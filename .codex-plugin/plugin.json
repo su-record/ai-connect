@@ -1,6 +1,6 @@
 {
   "name": "ai-connect",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Send requests to Pickle and check its replies through the AI Connect relay.",
   "author": {
     "name": "su-record",
@@ -8,5 +8,17 @@
   },
   "homepage": "https://github.com/su-record/ai-connect",
   "repository": "https://github.com/su-record/ai-connect",
-  "mcpServers": "./mcp/codex.json"
+  "skills": "./skills/",
+  "mcpServers": "./mcp/codex.json",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/ai-connect-setup/SKILL.md"
+    }
+  },
+  "interface": {
+    "displayName": "AI Connect",
+    "shortDescription": "Send requests to Pickle and check its replies.",
+    "developerName": "su-record",
+    "category": "Productivity"
+  }
 }

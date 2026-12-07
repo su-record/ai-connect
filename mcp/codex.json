@@ -2,9 +2,9 @@
   "mcpServers": {
     "ai-connect": {
       "command": "node",
-      "args": ["mcp/index.js"],
+      "args": ["mcp/index.js", "--use-local-config"],
       "cwd": ".",
-      "env_vars": ["PICKLE_RELAY_URL", "PICKLE_RELAY_TOKEN", "PICKLE_RELAY_TIMEOUT"]
+      "env_vars": ["PICKLE_RELAY_URL", "PICKLE_RELAY_TOKEN", "PICKLE_RELAY_TIMEOUT", "XDG_CONFIG_HOME"]
     }
   }
 }

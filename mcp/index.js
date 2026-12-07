@@ -13,13 +13,16 @@
  */
 
 import readline from "node:readline";
+import { readRelayConfig } from "./relay-config.js";
 
 const VERSION = "1.1.0";
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_WAIT_MS = 25000;
 
-const RELAY_URL = (process.env.PICKLE_RELAY_URL || "").trim().replace(/\/+$/, "");
-const RELAY_TOKEN = (process.env.PICKLE_RELAY_TOKEN || "").trim();
+const environmentUrl = (process.env.PICKLE_RELAY_URL || "").trim();
+const savedRelay = !environmentUrl && process.argv.includes("--use-local-config") ? readRelayConfig() : {};
+const RELAY_URL = (environmentUrl || savedRelay.url || "").replace(/\/+$/, "");
+const RELAY_TOKEN = (environmentUrl ? process.env.PICKLE_RELAY_TOKEN || "" : savedRelay.token || "").trim();
 const TIMEOUT = Number(process.env.PICKLE_RELAY_TIMEOUT || 15000) || 15000;
 
 function log(...args) {
@@ -35,7 +38,7 @@ function headers() {
 
 async function relay(path, { method = "GET", body } = {}) {
   if (!RELAY_URL) {
-    throw new Error("PICKLE_RELAY_URL is not set. Provide the relay server URL as an environment variable.");
+    throw new Error("No AI Connect relay is configured. Run AI Connect setup or provide PICKLE_RELAY_URL.");
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT);
@@ -301,7 +304,7 @@ function main() {
   }
 
   if (!RELAY_URL) {
-    log("[ai-connect] Set PICKLE_RELAY_URL in the MCP client environment.");
+    log("[ai-connect] Run AI Connect setup or set PICKLE_RELAY_URL in the MCP client environment.");
   }
 
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });

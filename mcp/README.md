@@ -76,7 +76,7 @@ Fully quit the app and reopen it, and `ask_pickle` and the other tools appear in
 
 ### Codex CLI
 
-Use the [Codex plugin installation](../README.md#codex-cli) to run the bundled stdio server. To register a local checkout manually, use the configuration below.
+Use the [Codex plugin installation and relay setup](../README.md#codex-cli) to run the bundled stdio server. To register a local checkout manually, use the configuration below.
 
 `~/.codex/config.toml`:
 
@@ -107,7 +107,7 @@ stdout is for JSON-RPC only. Logs go to stderr.
 
 ## Troubleshooting
 
-- `PICKLE_RELAY_URL is not set` — check that the URL is in the `env` of your MCP client settings.
+- `No AI Connect relay is configured` — run the Codex setup or check `PICKLE_RELAY_URL` in your MCP client's environment.
 - `Relay server responded 401` — the server has a token set, but `PICKLE_RELAY_TOKEN` is empty or different.
 - `Relay server timed out` — the Worker is asleep or the URL is wrong. Open `https://<worker>/health` in a browser to check.
 
